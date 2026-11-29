@@ -136,4 +136,4 @@ Under a page or section heading, keep the intro text at 16px. Use weight and col
 
 ## Logos
 
-The Claude, Gemini, OpenAI and Grok logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.106.0 (MIT license). They belong to their companies and are only used to show who makes each plan and model. This site isn't affiliated with any of them.
+The Claude, Gemini, OpenAI and Grok logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.106.0 (MIT license). They belong to their companies and are only used to show who makes each plan and model. This site isn't affiliated with any of them. The GitHub logo in the header links to this repository. Its link is in `components/github-link.tsx`.
