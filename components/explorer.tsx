@@ -21,7 +21,7 @@ import {
   runLabel,
 } from "@/lib/format";
 import { modelLevel } from "@/lib/models";
-import { SETUP_PARAMS, readSetup, resolveSetup, writeSetup } from "@/lib/setup-url";
+import { readSetup, readSetupWithDefaults, resolveSetup, writeSetup } from "@/lib/setup-url";
 import {
   MIN_USAGE_GAIN_PERCENT,
   comparedSetups,
@@ -181,11 +181,7 @@ const saveSetupInUrl = (setup: Setup) =>
 type ExplorerProps = { defaultSearch?: string };
 
 export function Explorer({ defaultSearch = "" }: ExplorerProps) {
-  const params = useSearchParams();
-  const hasSetup = SETUP_PARAMS.some((name) => params.has(name));
-  return (
-    <SetupExplorer current={readSetup(hasSetup ? params : new URLSearchParams(defaultSearch))} />
-  );
+  return <SetupExplorer current={readSetupWithDefaults(useSearchParams(), defaultSearch)} />;
 }
 
 export function StaticExplorer({ defaultSearch = "" }: ExplorerProps) {

@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CATALOG } from "../lib/catalog.ts";
-import { DEFAULT_SETUP, pickSetupParams, readSetup, writeSetup } from "../lib/setup-url.ts";
+import {
+  DEFAULT_SETUP,
+  pickSetupParams,
+  readSetup,
+  readSetupWithDefaults,
+  writeSetup,
+} from "../lib/setup-url.ts";
 import { allSetups } from "../lib/value.ts";
 
 const read = (search: string) => {
@@ -52,4 +58,20 @@ test("menu links only carry the setup", () => {
     "?plan=claude-pro&effort=max",
   );
   assert.equal(pickSetupParams(new URLSearchParams("?utm_source=x")), "");
+});
+
+test("a setup page uses its own values for anything missing from the URL", () => {
+  for (const setup of allSetups(CATALOG)) {
+    const defaults = writeSetup("", setup);
+    for (const missing of ["plan", "model", "effort"]) {
+      const params = new URLSearchParams(defaults);
+      params.delete(missing);
+      assert.deepEqual(readSetupWithDefaults(params, defaults), setup, `without ${missing}`);
+    }
+    assert.deepEqual(readSetupWithDefaults(new URLSearchParams(), defaults), setup);
+    assert.deepEqual(
+      readSetupWithDefaults(new URLSearchParams(writeSetup("", DEFAULT_SETUP)), defaults),
+      DEFAULT_SETUP,
+    );
+  }
 });

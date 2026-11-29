@@ -32,6 +32,11 @@ export const readSetup = (params: ReadableParams): Setup => {
   return resolveSetup(plan, model, isEffort(effort) ? effort : (DEFAULT_IDS.effort as Effort));
 };
 
+export const readSetupWithDefaults = (params: ReadableParams, defaultSearch: string) => {
+  const defaults = new URLSearchParams(defaultSearch);
+  return readSetup({ get: (name) => params.get(name) ?? defaults.get(name) });
+};
+
 export const DEFAULT_SETUP = readSetup(new URLSearchParams());
 
 export const writeSetup = (search: string, { plan, model, run }: Setup) => {
