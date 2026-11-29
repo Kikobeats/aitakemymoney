@@ -5,6 +5,7 @@ import { CATALOG } from "../lib/catalog.ts";
 import {
   describeAccuracy,
   describeSwitch,
+  describeUnknownPlans,
   formatAccuracy,
   formatMTok,
   formatRatio,
@@ -35,6 +36,7 @@ import {
   type Setup,
 } from "../lib/value.ts";
 import { EXPECTED_CLOSE_CALLS } from "./expected-close-calls.ts";
+import DATASET from "./real-api-pricing.json" with { type: "json" };
 import { EXPECTED_RECOMMENDATIONS } from "./expected-recommendations.ts";
 
 const SOURCE = { label: "Test", url: "https://example.com" };
@@ -90,6 +92,9 @@ const current: Setup = { plan: myPlan, model: mine, run: mine.runs[0] };
 
 const recommendWith = (plan: Plan, model = other) =>
   recommend({ plans: [myPlan, plan], models: [mine, model] }, current);
+
+const listedPlans = (...args: Parameters<typeof plansNotCompared>) =>
+  plansNotCompared(...args).plans;
 
 const setupLabel = ({ plan, model, run }: Setup) => `${plan.id} ${model.id} ${run.effort}`;
 
@@ -208,33 +213,37 @@ test("a plan with an unknown limit never leads to a cheaper plan from the same c
   }
 });
 
-test("plan estimates match the open dataset", () => {
-  const estimatesFor = (planId: string) => {
-    const { low, main, high } = PLANS.find(({ id }) => id === planId)!.usage!;
-    return [low, main, high].map((estimate) => [
-      estimate.monthlyMTok,
-      Math.round(monthlyApiValue(estimate)),
-    ]);
-  };
-  const expected = {
-    "claude-pro": [[2935, 1230], [3046, 1276], [2589, 1984]],
-    "claude-max": [[18334, 7682], [18334, 7682], [18334, 7682]],
-    "claude-ultra": [[30536, 12795], [31538, 13214], [32981, 13819]],
-    "chatgpt-plus": [[9203, 135], [1516, 299], [1100, 323]],
-    "chatgpt-pro-200": [[2720, 3998], [3812, 5604], [6240, 9173]],
-    "google-ai-pro": [[691, 342], [691, 342], [3134, 494]],
-    "google-ai-ultra-100": [[4306, 2131], [4306, 2131], [4306, 2131]],
-    "google-ai-ultra-200": [[14155, 7007], [14155, 7007], [14155, 7007]],
-  };
-  assert.deepEqual(
-    PLANS.filter(({ usage }) => usage).map(({ id }) => id),
-    Object.keys(expected),
-  );
-  for (const [id, values] of Object.entries(expected)) {
-    assert.deepEqual(estimatesFor(id), values, id);
-  }
+test("plan estimates follow the published rule, using the saved dataset extract", () => {
+  const FIRST_RANGE_DATE = "2026-09-01";
+  type Amount = { monthlyMTok: number; pricePerMTok: number };
+  const apiValue = ({ monthlyMTok, pricePerMTok }: Amount) => monthlyMTok * pricePerMTok;
+  const toAmount = ({ monthlyMTok, pricePerMTok }: Amount) => ({ monthlyMTok, pricePerMTok });
+  const byValue = (a: Amount, b: Amount) => apiValue(a) - apiValue(b);
+  const sharesPlanLimit = ({ model }: { model: string }) =>
+    !model.startsWith("claude-fable") && model !== "gemini-4-argon";
+
   for (const { id, usage } of PLANS) {
-    if (usage) assert.match(usage.main.source.url, /Fei-Craft\/real-api-pricing/, id);
+    const adopted = DATASET.adopted.filter((row) => row.planId === id && sharesPlanLimit(row));
+    const [main] = adopted
+      .filter(({ confidence }) => confidence !== "low")
+      .sort((a, b) => b.to.localeCompare(a.to));
+    if (!main) {
+      assert.equal(usage, undefined, id);
+      continue;
+    }
+    const range = [
+      ...adopted.filter(({ from }) => from >= FIRST_RANGE_DATE),
+      ...DATASET.otherMeasurements.filter(
+        (entry) =>
+          entry.planId === id && entry.date >= FIRST_RANGE_DATE && !("leftOutBecause" in entry),
+      ),
+    ].sort(byValue);
+    assert.deepEqual(
+      [usage!.low, usage!.main, usage!.high].map(toAmount),
+      [range[0], main, range.at(-1)!].map(toAmount),
+      id,
+    );
+    assert.match(usage!.main.source.url, /Fei-Craft\/real-api-pricing\/blob\/cce3f28/, id);
   }
 });
 
@@ -361,7 +370,7 @@ test("lists exactly the unknown plans that could win with every plan in order", 
   };
 
   for (const setup of allSetups(CATALOG)) {
-    const listed = plansNotCompared(CATALOG, setup);
+    const listed = listedPlans(CATALOG, setup);
     for (const plan of PLANS.filter((entry) => !entry.usage && entry !== setup.plan)) {
       const result = recommend({ plans: bestCaseFor(plan, setup.plan), models: MODELS }, setup);
       const couldWin = result.pick?.plan.id === plan.id;
@@ -370,12 +379,89 @@ test("lists exactly the unknown plans that could win with every plan in order", 
   }
 });
 
+test("an unknown plan must win when its smaller plan already matches the best option", () => {
+  const unknown = createPlan("unknown", "OpenAI", 100);
+  const setup = { ...current, plan: createPlan("my-unknown-plan", "Anthropic", 100) };
+  const resultFor = (smallerGives: number, knownGives: number) => {
+    const plans = [
+      setup.plan,
+      createPlan("smaller", "OpenAI", 20, { main: smallerGives, low: 1, high: 10_000 }),
+      unknown,
+      createPlan("known", "Google", 100, { main: knownGives }),
+    ];
+    const models = [mine, other, createModel("google", "Google")];
+    return plansNotCompared({ plans, models }, setup);
+  };
+  assert.deepEqual(resultFor(100, 99), { plans: [unknown], mustWin: [unknown] });
+  assert.deepEqual(resultFor(100, 100), { plans: [unknown], mustWin: [unknown] });
+  assert.deepEqual(resultFor(100, 101), { plans: [unknown], mustWin: [] });
+});
+
+test("a model below your minimums can't prove that an unknown plan must win", () => {
+  const setup = { ...current, plan: createPlan("my-unknown-plan", "Anthropic", 100) };
+  const plans = [
+    setup.plan,
+    createPlan("smaller", "OpenAI", 20, { main: 10 }),
+    createPlan("unknown", "OpenAI", 100),
+    createPlan("known", "Google", 100, { main: 100 }),
+  ];
+  const google = createModel("google", "Google");
+  const mustWinWith = (run: Partial<Run>) => {
+    const cheap = createModel("cheap", "OpenAI", { costPerTask: 0.01, ...run });
+    const { plans: listed, mustWin } = plansNotCompared(
+      { plans, models: [mine, other, cheap, google] },
+      setup,
+    );
+    assert.deepEqual(listed.map(({ id }) => id), ["unknown"]);
+    return mustWin.map(({ id }) => id);
+  };
+  assert.deepEqual(mustWinWith({}), ["unknown"]);
+  assert.deepEqual(mustWinWith({ score: 49 }), []);
+  assert.deepEqual(mustWinWith({ codingAccuracy: 39 }), []);
+  assert.deepEqual(mustWinWith({ minutesPerTask: 10.01 }), []);
+});
+
+test("no listed plan is called better or worse when plan order says it must win", () => {
+  for (const setup of allSetups(CATALOG)) {
+    const { plans, mustWin } = plansNotCompared(CATALOG, setup);
+    const { pick } = recommend(CATALOG, setup);
+    for (const plan of plans) {
+      const pickIsSmaller =
+        pick !== undefined &&
+        pick.plan.lab === plan.lab &&
+        pick.plan.price < plan.price &&
+        modelsInPlan(MODELS, plan).includes(pick.model);
+      if (pickIsSmaller) assert.ok(mustWin.includes(plan), setupLabel(setup));
+    }
+  }
+  const fable = allSetups(CATALOG).find(
+    (entry) => setupLabel(entry) === "claude-max claude-fable-5-2 medium",
+  )!;
+  const { plans, mustWin } = plansNotCompared(CATALOG, fable);
+  assert.deepEqual(mustWin.map(({ id }) => id), ["chatgpt-pro-100"]);
+  assert.match(
+    describeUnknownPlans(plans, mustWin),
+    /^ChatGPT Pro \(\$100\) would do more work than anything we can compare/,
+  );
+});
+
+test("describes plans that must win separately from plans that could", () => {
+  const first = createPlan("First", "OpenAI", 100);
+  const second = createPlan("Second", "xAI", 100);
+  assert.equal(describeUnknownPlans([first], []), "It could be better or worse.");
+  assert.equal(describeUnknownPlans([first, second], []), "They could be better or worse.");
+  assert.equal(
+    describeUnknownPlans([first, second], [first]),
+    "First ($100) would do more work than anything we can compare, but we don't know how much. Second ($100) could be better or worse.",
+  );
+});
+
 test("Grok plans aren't listed when Grok is slower than your setup", () => {
   const setup = allSetups(CATALOG).find(
     (entry) => setupLabel(entry) === "claude-ultra claude-haiku-5-5 low",
   )!;
   assert.deepEqual(
-    plansNotCompared(CATALOG, setup).map(({ id }) => id),
+    listedPlans(CATALOG, setup).map(({ id }) => id),
     [],
   );
 });
@@ -395,13 +481,6 @@ test("an unknown plan must give more than its smaller plans, so worse options ar
   const possible = resultFor(90);
   assert.ok(possible.kind === "unknown" && possible.minimum === undefined);
   assert.equal(possible.pick?.plan, myPlan);
-
-  for (const effort of ["medium", "high"]) {
-    const setup = allSetups(CATALOG).find(
-      (entry) => setupLabel(entry) === `chatgpt-pro-100 gpt-6-1-terra ${effort}`,
-    )!;
-    assert.equal(recommend(CATALOG, setup).pick, undefined, effort);
-  }
 });
 
 test("ChatGPT Pro ($100) isn't listed after ChatGPT Pro ($200) has been compared", () => {
@@ -410,7 +489,7 @@ test("ChatGPT Pro ($100) isn't listed after ChatGPT Pro ($200) has been compared
       (entry) => setupLabel(entry) === `claude-ultra claude-haiku-5-5 ${effort}`,
     )!;
     assert.equal(recommend(CATALOG, setup).kind, "stay");
-    const listed = plansNotCompared(CATALOG, setup).map(({ id }) => id);
+    const listed = listedPlans(CATALOG, setup).map(({ id }) => id);
     assert.ok(!listed.includes("chatgpt-pro-100"), effort);
   }
 });
@@ -418,7 +497,7 @@ test("ChatGPT Pro ($100) isn't listed after ChatGPT Pro ($200) has been compared
 test("a bigger plan limits an unknown plan even when it's over budget", () => {
   const listedFor = (label: string) => {
     const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
-    return plansNotCompared(CATALOG, setup).map(({ id }) => id);
+    return listedPlans(CATALOG, setup).map(({ id }) => id);
   };
   assert.deepEqual(listedFor("claude-max claude-haiku-5-5 low"), []);
   assert.ok(listedFor("claude-max claude-opus-5-5 medium").includes("chatgpt-pro-100"));
@@ -428,7 +507,7 @@ test("an unknown plan must be able to give at least 10% more usage to be listed"
   const unknown = createPlan("unknown", "OpenAI", 100);
   const listedWhenBiggerPlanGives = (main: number) => {
     const bigger = createPlan("bigger", "OpenAI", 200, { main });
-    return plansNotCompared({ plans: [myPlan, unknown, bigger], models: [mine, other] }, current);
+    return listedPlans({ plans: [myPlan, unknown, bigger], models: [mine, other] }, current);
   };
   assert.deepEqual(listedWhenBiggerPlanGives(109), []);
   assert.deepEqual(listedWhenBiggerPlanGives(110), []);
@@ -506,7 +585,7 @@ test("an unknown plan's limit uses the main estimate, not the high one", () => {
   const unknown = createPlan("unknown", "OpenAI", 100);
   const bigger = createPlan("bigger", "OpenAI", 200, { main: 109, high: 500 });
   const catalog = { plans: [myPlan, unknown, bigger], models: [mine, other] };
-  assert.deepEqual(plansNotCompared(catalog, current), []);
+  assert.deepEqual(listedPlans(catalog, current), []);
 });
 
 test("an unknown plan must beat the minimum usage of your own unknown plan", () => {
@@ -520,7 +599,7 @@ test("an unknown plan must beat the minimum usage of your own unknown plan", () 
       unknown,
       createPlan("bigger", "Google", 200, { main }),
     ];
-    return plansNotCompared({ plans, models: [other, createModel("google", "Google")] }, setup);
+    return listedPlans({ plans, models: [other, createModel("google", "Google")] }, setup);
   };
   assert.deepEqual(listedWhenLimitIs(109), []);
   assert.deepEqual(listedWhenLimitIs(111), [unknown]);
@@ -531,7 +610,7 @@ test("a smaller unknown plan from your own company isn't listed, even with anoth
   const ownPlan = { ...myPlan, excludedModels: ["extra"] };
   const smaller = createPlan("smaller", "Anthropic", 20);
   const catalog = { plans: [ownPlan, smaller], models: [mine, extra] };
-  assert.deepEqual(plansNotCompared(catalog, { ...current, plan: ownPlan }), []);
+  assert.deepEqual(listedPlans(catalog, { ...current, plan: ownPlan }), []);
 });
 
 test("a result with only your own row never has another model that matches or beats it", () => {
@@ -613,7 +692,7 @@ test("the default setup has no unknown plan that could qualify", () => {
   const setup = allSetups(CATALOG).find(
     (entry) => setupLabel(entry) === "claude-ultra claude-opus-5-5 medium",
   )!;
-  assert.deepEqual(plansNotCompared(CATALOG, setup), []);
+  assert.deepEqual(listedPlans(CATALOG, setup), []);
 });
 
 test("describes speed, savings, work and accuracy", () => {

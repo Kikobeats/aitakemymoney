@@ -5,7 +5,7 @@ import { Plans, RunsTable } from "@/components/reference-tables";
 import { SourceLink } from "@/components/source-link";
 import { SAME_SPEED_PERCENT, planLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
-import { PLANS, monthlyApiValue } from "@/lib/plans";
+import { PLANS, REAL_API_PRICING, monthlyApiValue } from "@/lib/plans";
 import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 const ESTIMATE_LABEL = { main: "used for the pick", low: "low", high: "high" };
@@ -22,16 +22,14 @@ function Method() {
       </p>
       <p>
         Providers don&apos;t publish limits we can compare, so every usage estimate comes from{" "}
-        <SourceLink href="https://github.com/Fei-Craft/real-api-pricing">
-          Real API Pricing
-        </SourceLink>
-        , an open dataset by Fei-Craft (MIT license), as of November 25, 2026. Its sources include
+        <SourceLink href={REAL_API_PRICING.url}>{REAL_API_PRICING.label}</SourceLink>, an open
+        dataset by Fei-Craft (MIT license), as of {REAL_API_PRICING.date}. Its sources include
         Awesome Coding Plan (CC BY 4.0), and some of its other sources aren&apos;t open data. It
         counts a month as four weeks. Many of its results come from one or a few accounts.
       </p>
       <p>
-        For each plan, the main estimate is the newest measured result it rates medium or high
-        confidence, leaving out Fable. We multiply its tokens by that model&apos;s average API price
+        For each plan, the main estimate is the newest measured result it has adopted and rates medium
+        or high confidence, leaving out Fable and Argon. We multiply its tokens by that model&apos;s average API price
         per MTok (1 million tokens). Dividing by another model&apos;s average price gives its
         MTok/mo. Dividing by its API cost per task gives its work. This assumes every model uses up
         the limit in line with its API price, which may not be true. Task cost and speed cover the
@@ -50,7 +48,10 @@ function Method() {
       <p>
         The dataset says Fable uses 4 to 6.5 times as much of the limit as Opus, which is more than
         its price suggests. Gemini 4 Argon has its own limit on Google AI Pro. We treat usage as
-        unknown for both and don&apos;t pick them for work.
+        unknown for both and don&apos;t pick them for work. The dataset also says GPT-6 Astra used
+        up the ChatGPT Pro ($200) limit about 1.9 times faster than its price suggests, compared
+        with an older Sol. If that&apos;s still true, our ChatGPT Pro ($200) estimates for Sol are
+        too low.
       </p>
       <ul className="grid gap-3">
         {PLANS.map(
@@ -87,15 +88,21 @@ function Method() {
         work on the main estimates.
       </p>
       <p>
-        Low and high estimates come from measured results since September 2026 and other
-        measurements listed in the dataset&apos;s notes. They can cover different models and dates,
-        so they&apos;re a rough check, not one measured range. Claude Max and both Google AI Ultra
-        plans have only one estimate, and Google AI Pro has no lower one, so the check can miss
-        uncertainty there. We leave out results that were only calculated from another plan, except
-        the two that make up the Claude Ultra estimate.
+        Low and high estimates are the lowest and highest dollar values from adopted measured
+        results since September 2026, and from separate measurements in the notes for that
+        plan&apos;s measured results. Those measurements count even if a newer one replaced them or
+        the dataset didn&apos;t use them in its average. They need a token count. Raw token counts
+        only count if the adopted result for that model also uses them, or if converting them
+        changes it by 5% or less. We leave out other calculations of the same measurement, rounding
+        ranges, and values calculated from another plan. The Claude Ultra main estimate is the
+        exception, because the dataset&apos;s adopted result includes one. The estimates cover
+        different models and dates, so they&apos;re a rough check, not one measured range. Claude Max
+        and Google AI Ultra ($100) have only one estimate, so the check can miss uncertainty there.
+        The dataset also has research it hasn&apos;t adopted, and those results can be very
+        different.
       </p>
       <p>
-        The dataset has no measured estimate for ChatGPT Pro ($100) or the Grok plans we list, so
+        The dataset hasn&apos;t adopted a measured estimate for ChatGPT Pro ($100) or the Grok plans we list, so
         we can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
         If your plan&apos;s limit is unknown, we first look for the model on your plan with the
         lowest API cost per task that matches or beats your score, accuracy and speed. We
@@ -107,7 +114,8 @@ function Method() {
         and as fast as yours, beat the best option we can compare, and do at least{" "}
         {MIN_USAGE_GAIN_PERCENT}% more work than your known or minimum amount, if there is one. The
         plan must give less than any bigger plan from the same company with a known estimate, even
-        one over your budget. We leave it out if a bigger plan within your budget has the same
+        one over your budget. If its smaller plans already give enough usage for it to beat
+        everything we can compare, we say it would do more work. We leave it out if a bigger plan within your budget has the same
         model, or if it&apos;s a smaller plan from your own company. Google&apos;s plan prices are rounded.
       </p>
       <p>

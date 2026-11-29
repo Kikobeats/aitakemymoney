@@ -40,8 +40,10 @@ export function PlanComparison({
   const ownRows = rows.filter(({ plan }) => plan === current.plan);
   const otherRows = rows.filter(({ plan }) => plan !== current.plan);
 
+  const showsRelativeWork = showRelativeUsage && ownRows.length > 1;
+
   const describeUnknownUsage = (row: Setup) => {
-    if (!showRelativeUsage) return "Work: no reliable estimate";
+    if (!showsRelativeWork) return "Work: no reliable estimate";
     if (isSameSetup(row, current)) return "Work: 1x (your setup)";
     const ratio = current.run.costPerTask / row.run.costPerTask;
     return `Work: about ${formatRatio(ratio)} your setup`;
@@ -92,22 +94,34 @@ export function PlanComparison({
 
   if (monthlyTasks(current) !== undefined) return renderRows(rows);
 
+  const explainWork = (group: Setup[]) => {
+    if (group === ownRows && showsRelativeWork) {
+      return "Work here is compared with your setup (1x), using API cost per task.";
+    }
+    return group.some((row) => monthlyTasks(row) !== undefined)
+      ? "Work here is compared with the option that does the most, out of those with a work bar (1x)."
+      : undefined;
+  };
+
+  const renderGroup = (title: string, group: Setup[]) => {
+    const explanation = explainWork(group);
+    return (
+      <div>
+        <h3 className="font-semibold">{title}</h3>
+        {explanation && <p className="mt-1 text-sm text-muted-foreground">{explanation}</p>}
+        <div className="mt-5">{renderRows(group)}</div>
+      </div>
+    );
+  };
+
   return (
     <div className="grid gap-10">
-      <div>
-        <h3 className="mb-5 font-semibold">
-          {ownRows.length > 1 ? "On your plan" : "Your setup"}
-        </h3>
-        {renderRows(ownRows)}
-      </div>
-      {otherRows.length > 0 && (
-        <div>
-          <h3 className="mb-5 font-semibold">
-            On other plans (we can&apos;t compare their usage directly with yours)
-          </h3>
-          {renderRows(otherRows)}
-        </div>
-      )}
+      {renderGroup(ownRows.length > 1 ? "On your plan" : "Your setup", ownRows)}
+      {otherRows.length > 0 &&
+        renderGroup(
+          "On other plans (we can't compare their usage directly with yours)",
+          otherRows,
+        )}
     </div>
   );
 }

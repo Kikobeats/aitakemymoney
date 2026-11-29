@@ -5,11 +5,12 @@ import { PageShell } from "@/components/page-shell";
 import { SourceLink } from "@/components/source-link";
 import { CATALOG } from "@/lib/catalog";
 import {
-  couldBeBetter,
+  describeUnknownPlans,
   formatAccuracy,
   formatMTok,
   formatMinutes,
   formatRatio,
+  listPlans,
   planLabel,
   runLabel,
 } from "@/lib/format";
@@ -37,7 +38,7 @@ const BASELINE = PICKS[0];
 const BASELINE_TASKS = monthlyTasks(BASELINE.pick)!;
 const PICK_COLOR = "bg-(--pick)";
 
-function BudgetResult({ budget, pick, closeRival, notCompared }: BudgetPick) {
+function BudgetResult({ budget, pick, closeRival, notCompared, mustWin }: BudgetPick) {
   const tasks = monthlyTasks(pick)!;
 
   return (
@@ -79,7 +80,7 @@ function BudgetResult({ budget, pick, closeRival, notCompared }: BudgetPick) {
         {notCompared.length > 0 && (
           <p className="text-muted-foreground">
             <strong className="text-foreground">Usage limit unknown:</strong>{" "}
-            {notCompared.map(planLabel).join(", ")}. {couldBeBetter(notCompared)}
+            {listPlans(notCompared)}. {describeUnknownPlans(notCompared, mustWin)}
           </p>
         )}
         <p className="text-muted-foreground">

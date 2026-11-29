@@ -1,0 +1,400 @@
+{
+  "source": "https://github.com/Fei-Craft/real-api-pricing/tree/cce3f28a1e022440964e0d2a51c2d38d38418331",
+  "license": "MIT. Some third-party sources have their own terms: see SOURCES.md in the dataset.",
+  "generatedAt": "2026-11-25",
+  "adopted": [
+    {
+      "row": "chatgpt_plus::gpt-5.6-sol",
+      "planId": "chatgpt-plus",
+      "model": "gpt-5.6-sol",
+      "monthlyMTok": 616.0,
+      "pricePerMTok": 0.588,
+      "confidence": "medium",
+      "from": "2026-07-30",
+      "to": "2026-07-30"
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-5.6-sol",
+      "planId": "chatgpt-pro-200",
+      "model": "gpt-5.6-sol",
+      "monthlyMTok": 12902.0,
+      "pricePerMTok": 0.588,
+      "confidence": "high",
+      "from": "2026-06-10",
+      "to": "2026-09-06"
+    },
+    {
+      "row": "chatgpt_plus::gpt-5.6-luna",
+      "planId": "chatgpt-plus",
+      "model": "gpt-5.6-luna",
+      "monthlyMTok": 7058.0,
+      "pricePerMTok": 0.0304,
+      "confidence": "high",
+      "from": "2026-09-08",
+      "to": "2026-09-08"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-astra",
+      "planId": "chatgpt-plus",
+      "model": "gpt-6-astra",
+      "monthlyMTok": 159.0,
+      "pricePerMTok": 1.47,
+      "confidence": "high",
+      "from": "2026-09-11",
+      "to": "2026-09-11"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-sol",
+      "planId": "chatgpt-plus",
+      "model": "gpt-6-sol",
+      "monthlyMTok": 1100,
+      "pricePerMTok": 0.294,
+      "confidence": "high",
+      "from": "2026-09-24",
+      "to": "2026-09-24"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-luna",
+      "planId": "chatgpt-plus",
+      "model": "gpt-6-luna",
+      "monthlyMTok": 9203.0,
+      "pricePerMTok": 0.0147,
+      "confidence": "high",
+      "from": "2026-09-27",
+      "to": "2026-09-28"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "model": "gpt-6.1-sol",
+      "monthlyMTok": 1516.0,
+      "pricePerMTok": 0.197,
+      "confidence": "high",
+      "from": "2026-11-09",
+      "to": "2026-11-09"
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "model": "gpt-6-astra",
+      "monthlyMTok": 3812.0,
+      "pricePerMTok": 1.47,
+      "confidence": "medium",
+      "from": "2026-09-07",
+      "to": "2026-09-21"
+    },
+    {
+      "row": "google_ai_pro_us::gemini-3.8-flash",
+      "planId": "google-ai-pro",
+      "model": "gemini-3.8-flash",
+      "monthlyMTok": 3134.0,
+      "pricePerMTok": 0.1575,
+      "confidence": "high",
+      "from": "2026-09-12",
+      "to": "2026-09-27"
+    },
+    {
+      "row": "google_ai_pro_us::gemini-3.6-flash",
+      "planId": "google-ai-pro",
+      "model": "gemini-3.6-flash",
+      "monthlyMTok": 2489.0,
+      "pricePerMTok": 0.19125,
+      "confidence": "medium",
+      "from": "2026-09-13",
+      "to": "2026-09-27"
+    },
+    {
+      "row": "google_ai_pro_us::gemini-4-argon",
+      "planId": "google-ai-pro",
+      "model": "gemini-4-argon",
+      "monthlyMTok": 85.0,
+      "pricePerMTok": 0.33,
+      "confidence": "low",
+      "from": "2026-10-16",
+      "to": "2026-10-16"
+    },
+    {
+      "row": "google_ai_pro_us::gemini-4-neon",
+      "planId": "google-ai-pro",
+      "model": "gemini-4-neon",
+      "monthlyMTok": 691.0,
+      "pricePerMTok": 0.495,
+      "confidence": "medium",
+      "from": "2026-11-20",
+      "to": "2026-11-20"
+    },
+    {
+      "row": "google_ai_ultra_5x_us::gemini-4-neon",
+      "planId": "google-ai-ultra-100",
+      "model": "gemini-4-neon",
+      "monthlyMTok": 4306.0,
+      "pricePerMTok": 0.495,
+      "confidence": "medium",
+      "from": "2026-11-23",
+      "to": "2026-11-25"
+    },
+    {
+      "row": "google_ai_ultra_20x_us::gemini-4-neon",
+      "planId": "google-ai-ultra-200",
+      "model": "gemini-4-neon",
+      "monthlyMTok": 14155.0,
+      "pricePerMTok": 0.495,
+      "confidence": "medium",
+      "from": "2026-11-23",
+      "to": "2026-11-25"
+    },
+    {
+      "row": "claude_pro::claude-opus-5",
+      "planId": "claude-pro",
+      "model": "claude-opus-5",
+      "monthlyMTok": 2589.0,
+      "pricePerMTok": 0.76625,
+      "confidence": "high",
+      "from": "2026-09-14",
+      "to": "2026-09-22"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5",
+      "planId": "claude-ultra",
+      "model": "claude-opus-5",
+      "monthlyMTok": 15700,
+      "pricePerMTok": 0.76625,
+      "confidence": "medium",
+      "from": "2026-08",
+      "to": "2026-08"
+    },
+    {
+      "row": "claude_max_20x::claude-fable-5.1",
+      "planId": "claude-ultra",
+      "model": "claude-fable-5.1",
+      "monthlyMTok": 1728.0,
+      "pricePerMTok": 0.805,
+      "confidence": "medium",
+      "from": "2026-09-04",
+      "to": "2026-09-05"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5.5",
+      "planId": "claude-ultra",
+      "model": "claude-opus-5.5",
+      "monthlyMTok": 31538.0,
+      "pricePerMTok": 0.419,
+      "confidence": "medium",
+      "from": "2026-09-22",
+      "to": "2026-09-27"
+    },
+    {
+      "row": "claude_max_5x::claude-opus-5.5",
+      "planId": "claude-max",
+      "model": "claude-opus-5.5",
+      "monthlyMTok": 18334.0,
+      "pricePerMTok": 0.419,
+      "confidence": "medium",
+      "from": "2026-09-29",
+      "to": "2026-10-03"
+    },
+    {
+      "row": "claude_pro::claude-opus-5.5",
+      "planId": "claude-pro",
+      "model": "claude-opus-5.5",
+      "monthlyMTok": 3046.0,
+      "pricePerMTok": 0.419,
+      "confidence": "high",
+      "from": "2026-09-22",
+      "to": "2026-11-07"
+    },
+    {
+      "row": "claude_pro::claude-fable-5.2",
+      "planId": "claude-pro",
+      "model": "claude-fable-5.2",
+      "monthlyMTok": 782.0,
+      "pricePerMTok": 0.644,
+      "confidence": "medium",
+      "from": "2026-11-09",
+      "to": "2026-11-09"
+    }
+  ],
+  "otherMeasurements": [
+    {
+      "row": "claude_pro::claude-opus-5.5",
+      "planId": "claude-pro",
+      "monthlyMTok": 2881,
+      "pricePerMTok": 0.419,
+      "date": "2026-09-30",
+      "quote": "28.81 亿，与 #52"
+    },
+    {
+      "row": "claude_pro::claude-opus-5.5",
+      "planId": "claude-pro",
+      "monthlyMTok": 2898,
+      "pricePerMTok": 0.419,
+      "date": "2026-09-25",
+      "quote": "Reddit 段 28.98"
+    },
+    {
+      "row": "claude_pro::claude-opus-5.5",
+      "planId": "claude-pro",
+      "monthlyMTok": 2935,
+      "pricePerMTok": 0.419,
+      "date": "2026-11-07",
+      "quote": "本窗单独 29.35亿"
+    },
+    {
+      "row": "claude_pro::claude-opus-5.5",
+      "planId": "claude-pro",
+      "monthlyMTok": 3065,
+      "pricePerMTok": 0.419,
+      "date": "2026-09-29",
+      "quote": "单看 #52 为 30.65"
+    },
+    {
+      "row": "claude_pro::claude-opus-5",
+      "planId": "claude-pro",
+      "monthlyMTok": 2896,
+      "pricePerMTok": 0.76625,
+      "date": "2026-09-22",
+      "quote": "两个整周分别 24.60/28.96 亿",
+      "leftOutBecause": "raw tokens: converting them changes this model's adopted result by more than 5%"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5",
+      "planId": "claude-ultra",
+      "monthlyMTok": 16100,
+      "pricePerMTok": 0.76625,
+      "date": "2026-09-17",
+      "quote": "周池≈40亿→161亿/月"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5.5",
+      "planId": "claude-ultra",
+      "monthlyMTok": 32981,
+      "pricePerMTok": 0.419,
+      "date": "2026-09-22",
+      "quote": "单独 329.81亿"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5.5",
+      "planId": "claude-ultra",
+      "monthlyMTok": 30536,
+      "pricePerMTok": 0.419,
+      "date": "2026-09-29",
+      "quote": "单独 305.36亿",
+      "leftOutBecause": "calculated from Claude Pro with a plan multiplier"
+    },
+    {
+      "row": "claude_max_5x::claude-opus-5.5",
+      "planId": "claude-max",
+      "monthlyMTok": 17490,
+      "pricePerMTok": 0.419,
+      "date": "2026-10-03",
+      "quote": "折 174.9亿留作对照",
+      "leftOutBecause": "another calculation of the adopted measurement"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-luna",
+      "planId": "chatgpt-plus",
+      "monthlyMTok": 4405,
+      "pricePerMTok": 0.0147,
+      "date": "2026-09-26",
+      "quote": "round1 44.05亿留作对照"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-astra",
+      "planId": "chatgpt-plus",
+      "monthlyMTok": 128,
+      "pricePerMTok": 1.47,
+      "date": "2026-09-20",
+      "quote": "散布于1.28~3.0亿/月"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-astra",
+      "planId": "chatgpt-plus",
+      "monthlyMTok": 300,
+      "pricePerMTok": 1.47,
+      "date": "2026-09-20",
+      "quote": "散布于1.28~3.0亿/月"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "monthlyMTok": 870,
+      "pricePerMTok": 0.197,
+      "date": "2026-09-30",
+      "quote": "旧 31pp / 8.70 亿不入权"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "monthlyMTok": 1400,
+      "pricePerMTok": 0.197,
+      "date": "2026-11-09",
+      "quote": "7 点下降：3.50 亿"
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "monthlyMTok": 1632,
+      "pricePerMTok": 0.197,
+      "date": "2026-11-09",
+      "quote": "65%→71%：4.08 亿"
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "monthlyMTok": 2100,
+      "pricePerMTok": 1.47,
+      "date": "2026-09-21",
+      "quote": "网关21~23亿按裁定不入权"
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "monthlyMTok": 3200,
+      "pricePerMTok": 1.47,
+      "date": "2026-09-21",
+      "quote": "维护者自测≈32亿/月"
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "monthlyMTok": 2720,
+      "pricePerMTok": 1.47,
+      "date": "2026-09-21",
+      "quote": "散布6.8~15.6亿/周"
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "monthlyMTok": 6240,
+      "pricePerMTok": 1.47,
+      "date": "2026-09-21",
+      "quote": "散布6.8~15.6亿/周"
+    },
+    {
+      "row": "google_ai_pro_us::gemini-3.8-flash",
+      "planId": "google-ai-pro",
+      "monthlyMTok": 2059,
+      "pricePerMTok": 0.1575,
+      "date": "2026-09-29",
+      "quote": "单看 20.59",
+      "leftOutBecause": "raw tokens: converting them changes this model's adopted result by more than 5%"
+    },
+    {
+      "row": "google_ai_ultra_5x_us::gemini-4-neon",
+      "planId": "google-ai-ultra-100",
+      "monthlyMTok": 4258,
+      "pricePerMTok": 0.495,
+      "date": "2026-11-25",
+      "quote": "仅计 Neon 42.58亿",
+      "leftOutBecause": "another calculation of the adopted measurement"
+    },
+    {
+      "row": "google_ai_ultra_20x_us::gemini-4-neon",
+      "planId": "google-ai-ultra-200",
+      "monthlyMTok": 13090,
+      "pricePerMTok": 0.495,
+      "date": "2026-11-24",
+      "quote": "原 36pp 130.90 亿留作对照"
+    }
+  ]
+}

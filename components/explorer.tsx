@@ -6,12 +6,13 @@ import { PlanComparison } from "@/components/plan-comparison";
 import { SetupForm } from "@/components/setup-form";
 import { CATALOG } from "@/lib/catalog";
 import {
-  couldBeBetter,
   describeAccuracy,
   describeSpeed,
   describeSwitch,
+  describeUnknownPlans,
   formatAccuracy,
   formatMTok,
+  listPlans,
   planLabel,
   runLabel,
 } from "@/lib/format";
@@ -174,10 +175,14 @@ function Reason({ current, recommendation }: VerdictProps) {
 
 function Verdict({ current, recommendation }: VerdictProps) {
   const { pick } = recommendation;
-  const notCompared = plansNotCompared(CATALOG, current);
+  const { plans: notCompared, mustWin } = plansNotCompared(CATALOG, current);
   const minimumPlan = recommendation.kind === "unknown" ? recommendation.minimum?.plan : undefined;
+  const plansWithWork = comparedSetups(CATALOG, current, pick)
+    .filter((row) => monthlyTasks(row) !== undefined)
+    .map(({ plan }) => plan);
+  const usedPlans = [current.plan, pick?.plan].filter((plan) => plan && plansWithWork.includes(plan));
   const warnings = new Set(
-    [current.plan, pick?.plan, minimumPlan].flatMap((plan) => plan?.usage?.warning ?? []),
+    [...usedPlans, minimumPlan].flatMap((plan) => plan?.usage?.warning ?? []),
   );
   const { headline, action } = getAnswer(current, recommendation);
 
@@ -198,8 +203,8 @@ function Verdict({ current, recommendation }: VerdictProps) {
       {notCompared.length > 0 && (
         <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">
           <strong className="text-foreground">Not compared:</strong>{" "}
-          {notCompared.map(planLabel).join(", ")}. We found no reliable usage estimate.{" "}
-          {couldBeBetter(notCompared)}
+          {listPlans(notCompared)}. We found no reliable usage estimate.{" "}
+          {describeUnknownPlans(notCompared, mustWin)}
         </p>
       )}
     </div>
@@ -215,7 +220,10 @@ export function Explorer() {
   const model = availableModels.includes(preferredModel) ? preferredModel : availableModels[0];
   const current = { plan, model, run: closestRun(model, preferredEffort) };
   const recommendation = recommend(CATALOG, current);
-  const hasOtherOptions = comparedSetups(CATALOG, current, recommendation.pick).length > 1;
+  const rows = comparedSetups(CATALOG, current, recommendation.pick);
+  const hasOtherOptions = rows.length > 1;
+  const hasWorkBars = rows.some((row) => monthlyTasks(row) !== undefined);
+  const isCurrentKnown = monthlyTasks(current) !== undefined;
 
   return (
     <>
@@ -238,13 +246,14 @@ export function Explorer() {
             ? `The other options match or beat ${runLabel(current)} on overall score, coding accuracy and speed.`
             : `No other model we can compare matches or beats ${runLabel(current)} on overall score, coding accuracy and speed.`}
         </p>
+        {hasWorkBars && (
         <p className="-mt-4 mb-8 max-w-2xl text-muted-foreground">
-          Work is how much each option can do in a month compared with{" "}
-          {monthlyTasks(current) === undefined ? "the one that does the most" : "your setup"} (1x).
-          MTok/mo is millions of tokens a month, including cached ones. Both are estimates for
+          Work is how much each option can do in a month
+          {isCurrentKnown && " compared with your setup (1x)"}. MTok/mo is millions of tokens a month, including cached ones. Both are estimates for
           using your whole limit on one model. Models use different amounts of tokens per task, so
           more MTok doesn&apos;t always mean more work.
         </p>
+        )}
         <PlanComparison
           current={current}
           pick={recommendation.pick}

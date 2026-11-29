@@ -118,12 +118,32 @@ test("every setup shows the right answer, reason and comparison without errors",
     await expect(page.getByText("we can compare models on your plan"), name).toHaveCount(
       comparesOnlyOwnPlan ? 1 : 0,
     );
-    const consideredPlans = result.pick ? [setup.plan, result.pick.plan] : [setup.plan];
-    const notCompared = plansNotCompared(CATALOG, setup);
+    const rows = comparedSetups(CATALOG, setup, result.pick);
+    const hasWorkBars = rows.some((row) => monthlyTasks(row) !== undefined);
+    await expect(page.getByText("Work is how much each option can do"), name).toHaveCount(
+      hasWorkBars ? 1 : 0,
+    );
+    const isCurrentKnown = monthlyTasks(setup) !== undefined;
+    const hasOwnAlternatives = rows.filter(({ plan }) => plan === setup.plan).length > 1;
+    await expect(page.getByText("compared with your setup (1x)"), name).toHaveCount(
+      isCurrentKnown || (!setup.plan.usage && hasOwnAlternatives) ? 1 : 0,
+    );
+    const groupsWithBars = [true, false].filter((isOwn) =>
+      rows.some(
+        (row) => (row.plan === setup.plan) === isOwn && monthlyTasks(row) !== undefined,
+      ),
+    );
+    await expect(page.getByText("out of those with a work bar (1x)"), name).toHaveCount(
+      isCurrentKnown ? 0 : groupsWithBars.length,
+    );
+    const consideredPlans = [setup.plan, result.pick?.plan].filter((plan) =>
+      rows.some((row) => row.plan === plan && monthlyTasks(row) !== undefined),
+    );
+    const { plans: notCompared } = plansNotCompared(CATALOG, setup);
     await expect(page.getByText("Not compared:"), name).toHaveCount(notCompared.length ? 1 : 0);
     const warnings = new Set(
       [...consideredPlans, ...(ruledOutBy ? [ruledOutBy] : [])].flatMap(
-        ({ usage }) => usage?.warning ?? [],
+        (plan) => plan?.usage?.warning ?? [],
       ),
     );
     await expect(page.getByText("Rough estimate:"), name).toHaveCount(warnings.size);
@@ -133,7 +153,6 @@ test("every setup shows the right answer, reason and comparison without errors",
     await expect(page.getByText("(You now, keep this)"), name).toHaveCount(
       result.kind === "stay" ? 1 : 0,
     );
-    const rows = comparedSetups(CATALOG, setup, result.pick);
     await expect(page.locator('[data-slot="compared-model"]'), name).toHaveCount(rows.length);
     await expect(page.locator('[data-slot="usage-bar"]'), name).toHaveCount(
       rows.filter((row) => monthlyTasks(row) !== undefined).length,
@@ -294,6 +313,11 @@ test("Fable users only see options that are at least as fast", async ({ page }) 
     page.locator('[data-slot="compared-model"]', { hasText: "Claude Opus 5.5 at xhigh" }),
   ).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Your setup", exact: true })).toBeVisible();
+  await expect(
+    page.getByText("ChatGPT Pro ($100) would do more work than anything we can compare"),
+  ).toBeVisible();
+  await expect(page.getByText("could be better or worse")).toHaveCount(0);
+  await expect(page.getByText("one unconfirmed screenshot")).toHaveCount(0);
 });
 
 test("Argon's usage is unknown, and options on its plan come first", async ({ page }) => {
@@ -393,7 +417,9 @@ for (const width of [375, 1280]) {
     for (const [index, texts] of expected.entries()) {
       for (const text of texts) await expect(picks.nth(index)).toContainText(text);
     }
-    await expect(picks.getByText("Close call:")).toHaveCount(0);
+    await expect(picks.getByText("Close call:")).toHaveCount(1);
+    await expect(picks.nth(0)).toContainText("Claude Pro ($20) with Claude Opus 5.5 at xhigh");
+    await expect(picks.nth(0)).toContainText("two small readings from one person");
     await expect(picks.nth(0)).toContainText("~1,520 MTok/mo, 3.9 min per task");
     await expect(picks.nth(0)).toContainText("Work1x");
     await expect(picks.nth(1)).toContainText("one unconfirmed screenshot");
@@ -426,6 +452,47 @@ for (const width of [375, 1280]) {
 
     await page.getByRole("link", { name: "Check my plan" }).click();
     await expect(page).toHaveURL("/");
+  });
+}
+
+for (const path of ["/", "/top"]) {
+  test(`the data sources dialog works with mouse and keyboard on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto(path);
+    const trigger = page.getByRole("button", { name: "Where does the data come from?" });
+    const dialog = page.getByRole("dialog", { name: "Where the data comes from" });
+
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Real API Pricing" })).toHaveAttribute(
+      "href",
+      "https://github.com/Fei-Craft/real-api-pricing",
+    );
+    await expect(dialog.getByRole("link", { name: "Artificial Analysis" })).toBeVisible();
+    await expect(dialog.getByText("This isn't open data.")).toBeVisible();
+    for (const { label, url } of PLANS.flatMap(({ sources }) => sources)) {
+      await expect(dialog.getByRole("link", { name: label, exact: true })).toHaveAttribute(
+        "href",
+        url,
+      );
+    }
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    expect(box.y + box.height).toBeLessThanOrEqual(667);
+    const lastLink = dialog.getByRole("link").last();
+    await lastLink.scrollIntoViewIfNeeded();
+    await expect(lastLink).toBeInViewport();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 }
 

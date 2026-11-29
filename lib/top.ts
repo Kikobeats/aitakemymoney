@@ -1,8 +1,10 @@
+import type { Run } from "./models.ts";
 import type { Plan } from "./plans.ts";
 import {
   allSetups,
   givesLessUsage,
   monthlyTasks,
+  plansThatMustWin,
   unknownPlansThatCouldWin,
   type Catalog,
   type Setup,
@@ -33,6 +35,7 @@ export type BudgetPick = {
   pick: Setup;
   closeRival: Setup | undefined;
   notCompared: Plan[];
+  mustWin: Plan[];
 };
 
 export const budgetPicks = (catalog: Catalog, cutoffPercent?: number): BudgetPick[] => {
@@ -46,6 +49,12 @@ export const budgetPicks = (catalog: Catalog, cutoffPercent?: number): BudgetPic
     if (!pick) return [];
 
     const pickLow = monthlyTasks(pick, "low")!;
+    const options = {
+      maxPrice: budget,
+      tasksToBeat: monthlyTasks(pick)!,
+      qualifies: ({ codingAccuracy }: Run) => codingAccuracy >= minimum,
+    };
+    const notCompared = unknownPlansThatCouldWin(catalog, options);
     return [
       {
         budget,
@@ -56,11 +65,8 @@ export const budgetPicks = (catalog: Catalog, cutoffPercent?: number): BudgetPic
             !givesLessUsage(other.plan, pick.plan) &&
             monthlyTasks(other, "high")! >= pickLow,
         ),
-        notCompared: unknownPlansThatCouldWin(catalog, {
-          maxPrice: budget,
-          tasksToBeat: monthlyTasks(pick)!,
-          qualifies: ({ codingAccuracy }) => codingAccuracy >= minimum,
-        }),
+        notCompared,
+        mustWin: plansThatMustWin(catalog, notCompared, options),
       },
     ];
   });

@@ -42,6 +42,11 @@ const LIMITDEX = {
   label: "LimitDex (third party)",
   url: "https://limitdex.com/ai-coding-plans-100-vs-200-dollars",
 };
+export const REAL_API_PRICING = {
+  label: "Real API Pricing",
+  url: "https://github.com/Fei-Craft/real-api-pricing",
+  date: "November 25, 2026",
+};
 const REAL_API_PRICING_URL =
   "https://github.com/Fei-Craft/real-api-pricing/blob/cce3f28a1e022440964e0d2a51c2d38d38418331/data/adopted.csv";
 
@@ -74,7 +79,7 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes",
     sources: [CLAUDE],
     usage: usage(estimate(3046, 0.419, "Claude Opus 5.5, September 22 to November 7, 2026"), {
-      low: estimate(2935, 0.419, "Claude Opus 5.5, one measurement, November 7, 2026"),
+      low: estimate(2881, 0.419, "Claude Opus 5.5, one measurement, September 30, 2026"),
       high: estimate(2589, 0.76625, "Claude Opus 5, September 14 to 22, 2026"),
     }),
     excludedModels: ["claude-fable-5-2"],
@@ -102,7 +107,7 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes, Fable can use up to half",
     sources: [CLAUDE],
     usage: usage(estimate(31538, 0.419, "Claude Opus 5.5, September 22 to 27, 2026"), {
-      low: estimate(30536, 0.419, "Claude Opus 5.5, based on Claude Pro, September 2026"),
+      low: estimate(16100, 0.76625, "Claude Opus 5, one measurement, after September 17, 2026"),
       high: estimate(32981, 0.419, "Claude Opus 5.5, based on a post on X, September 2026"),
       warning:
         "The Claude Ultra estimate combines one post on X with measurements from Claude Pro.",
@@ -118,8 +123,10 @@ export const PLANS: Plan[] = [
     weeklyLimit: "May apply",
     sources: [CODEX],
     usage: usage(estimate(1516, 0.197, "GPT-6.1 Sol, November 9, 2026"), {
-      low: estimate(9203, 0.0147, "GPT-6 Luna, September 27 to 28, 2026"),
-      high: estimate(1100, 0.294, "GPT-6 Sol, September 24, 2026"),
+      low: estimate(4405, 0.0147, "GPT-6 Luna, replaced measurement, September 26, 2026"),
+      high: estimate(300, 1.47, "GPT-6 Astra, highest measurement, September 2026"),
+      warning:
+        "The ChatGPT Plus estimate averages two small readings from one person, and is about 10% above the source's own dollar figure. Other measurements differ by up to 6.8x.",
     }),
   },
   {
@@ -142,10 +149,10 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes, size not published",
     sources: [CODEX, CHATGPT_PRO],
     usage: usage(estimate(3812, 1.47, "GPT-6 Astra, September 7 to 21, 2026"), {
-      low: estimate(2720, 1.47, "GPT-6 Astra, lowest measurement, September 2026"),
+      low: estimate(2100, 1.47, "GPT-6 Astra, lowest measurement, September 2026"),
       high: estimate(6240, 1.47, "GPT-6 Astra, highest measurement, September 2026"),
       warning:
-        "The ChatGPT Pro ($200) estimate is for GPT-6 Astra in September, before GPT-6.2. Its measurements differ by up to 2.3x.",
+        "The ChatGPT Pro ($200) estimate is for GPT-6 Astra in September, before GPT-6.2. Its measurements differ by up to 3x. Astra may use up the limit faster than its price suggests, so Sol could do more work than shown.",
     }),
   },
   {
@@ -181,7 +188,9 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usage(estimate(14155, 0.495, "Gemini 4 Neon, November 23 to 25, 2026")),
+    usage: usage(estimate(14155, 0.495, "Gemini 4 Neon, November 23 to 25, 2026"), {
+      low: estimate(13090, 0.495, "Gemini 4 Neon, earlier reading, November 24, 2026"),
+    }),
   },
   {
     id: "grok-super",
