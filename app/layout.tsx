@@ -12,7 +12,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_NAME,
-  description: "Find the best AI coding plan and model for your money.",
+  description: "Compare AI coding plans and models.",
 };
 
 export const viewport: Viewport = { themeColor: THEME_COLOR };

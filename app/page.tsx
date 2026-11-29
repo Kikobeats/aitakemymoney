@@ -16,9 +16,9 @@ import { SETUP_PARAMS } from "@/lib/setup-url";
 import { MIN_TRADE_OFF_QUALITY_PERCENT, MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 export const metadata = createMetadata({
-  title: `Find the best AI plan for your money | ${SITE_NAME}`,
+  title: `Compare AI coding plans | ${SITE_NAME}`,
   description:
-    "Choose your AI coding plan and model to see if there’s a better option for the same price or less. Compare work, coding accuracy and speed.",
+    "Compare AI coding plans by work, coding accuracy and speed. Choose yours to see if there’s a better option for the same price or less.",
   path: "/",
 });
 
