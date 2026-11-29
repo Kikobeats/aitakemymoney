@@ -1,8 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { DataSources } from "@/components/data-sources";
-
 const PAGES = [
   { href: "/", label: "Check my plan" },
   { href: "/top", label: "Top picks" },
@@ -29,9 +27,6 @@ export function PageShell({ current, children }: PageShellProps) {
         </nav>
       </header>
       <main className="grid grid-cols-[minmax(0,1fr)] [&>section]:mb-16">{children}</main>
-      <footer>
-        <DataSources />
-      </footer>
     </div>
   );
 }

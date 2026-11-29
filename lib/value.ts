@@ -1,10 +1,6 @@
 import { EFFORTS, type Effort, type Model, type Run } from "./models.ts";
-import {
-  MODELS_WITH_UNKNOWN_USAGE,
-  monthlyApiValue,
-  type Plan,
-  type Usage,
-} from "./plans.ts";
+import { MODELS_WITH_UNKNOWN_USAGE, type Plan } from "./plans.ts";
+import { monthlyApiValue, type Usage } from "./usage.ts";
 
 export type Setup = { plan: Plan; model: Model; run: Run };
 

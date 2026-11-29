@@ -231,7 +231,13 @@ test("the default result doesn't say plans that can't win could be better", asyn
     "Switch to ChatGPT Pro ($200).",
   );
   await expect(page.getByText("Not compared:")).toHaveCount(0);
-  await expect(page.getByText("is for GPT-6 Astra in September")).toBeVisible();
+  await expect(
+    page.getByText(
+      "rates its Claude Ultra estimate medium confidence. It's based on Claude Opus 5.5, September 22, 2026 to September 27, 2026.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("rates its ChatGPT Pro ($200) estimate")).toBeVisible();
+  await expect(page.getByText("post on X")).toHaveCount(0);
   await expect(
     page.getByText("It's 43% faster and does about 2.6x the work.", { exact: true }),
   ).toBeVisible();
@@ -317,7 +323,7 @@ test("Fable users only see options that are at least as fast", async ({ page }) 
     page.getByText("ChatGPT Pro ($100) would do more work than anything we can compare"),
   ).toBeVisible();
   await expect(page.getByText("could be better or worse")).toHaveCount(0);
-  await expect(page.getByText("one unconfirmed screenshot")).toHaveCount(0);
+  await expect(page.getByText("rates its Claude Max estimate")).toHaveCount(0);
 });
 
 test("Argon's usage is unknown, and options on its plan come first", async ({ page }) => {
@@ -337,14 +343,11 @@ test("Argon's usage is unknown, and options on its plan come first", async ({ pa
 
 test("a close result shows the plan that could be better", async ({ page }) => {
   await page.goto("/");
-  await choose(page, "I pay for", "Google AI Ultra ($200)");
-  await choose(page, "and use", "Gemini 4 Neon");
-  await page.getByRole("button", { name: "low", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Keep Google AI Ultra ($200).",
-  );
+  await choose(page, "I pay for", "Claude Pro ($20)");
+  await choose(page, "and use", "Claude Sonnet 5.5");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep Claude Pro ($20).");
   await expect(page.getByText("Close call:").locator("..")).toContainText(
-    "ChatGPT Pro ($200) with GPT-6.2 Astra at low could do at least 10% more work than this.",
+    "ChatGPT Plus ($20) with GPT-6.1 Terra at medium could do at least 10% more work than this.",
   );
 });
 
@@ -417,13 +420,12 @@ for (const width of [375, 1280]) {
     for (const [index, texts] of expected.entries()) {
       for (const text of texts) await expect(picks.nth(index)).toContainText(text);
     }
-    await expect(picks.getByText("Close call:")).toHaveCount(1);
-    await expect(picks.nth(0)).toContainText("Claude Pro ($20) with Claude Opus 5.5 at xhigh");
-    await expect(picks.nth(0)).toContainText("two small readings from one person");
+    await expect(picks.getByText("Close call:")).toHaveCount(0);
+    await expect(picks.nth(0)).not.toContainText("Rough estimate:");
     await expect(picks.nth(0)).toContainText("~1,520 MTok/mo, 3.9 min per task");
     await expect(picks.nth(0)).toContainText("Work1x");
-    await expect(picks.nth(1)).toContainText("one unconfirmed screenshot");
-    await expect(picks.nth(2)).toContainText("is for GPT-6 Astra in September");
+    await expect(picks.nth(1)).toContainText("rates its Claude Max estimate medium confidence");
+    await expect(picks.nth(2)).toContainText("rates its ChatGPT Pro ($200) estimate medium");
     await expect(picks.nth(2)).not.toContainText("ChatGPT Pro ($100)");
     await expect(picks.nth(1)).toContainText(
       "Usage limit unknown: ChatGPT Pro ($100). It could be better or worse.",
@@ -456,45 +458,47 @@ for (const width of [375, 1280]) {
 }
 
 for (const path of ["/", "/top"]) {
-  test(`the data sources dialog works with mouse and keyboard on ${path}`, async ({ page }) => {
+  test(`the data sources open and close with mouse and keyboard on ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto(path);
-    const trigger = page.getByRole("button", { name: "Where does the data come from?" });
-    const dialog = page.getByRole("dialog", { name: "Where the data comes from" });
+    const sources = page.locator("details").last();
+    const summary = sources.locator("summary");
+    const description = sources.getByText("This page uses saved copies of the data");
+    await expect(summary).toHaveText("Where does the data come from?");
+    await expect(description).toBeHidden();
 
-    await trigger.click();
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Real API Pricing" })).toHaveAttribute(
+    await summary.click();
+    await expect(description).toBeVisible();
+    await expect(sources.getByRole("link", { name: "Real API Pricing" })).toHaveAttribute(
       "href",
       "https://github.com/Fei-Craft/real-api-pricing",
     );
-    await expect(dialog.getByRole("link", { name: "Artificial Analysis" })).toBeVisible();
-    await expect(dialog.getByText("This isn't open data.")).toBeVisible();
-    for (const { label, url } of PLANS.flatMap(({ sources }) => sources)) {
-      await expect(dialog.getByRole("link", { name: label, exact: true })).toHaveAttribute(
+    await expect(sources.getByRole("link", { name: "points.json" })).toHaveAttribute(
+      "href",
+      "https://real-api-pricing.vercel.app/data/points.json",
+    );
+    await expect(sources.getByRole("link", { name: "Artificial Analysis" })).toBeVisible();
+    await expect(sources.getByText("This isn't open data.")).toBeVisible();
+    for (const { label, url } of PLANS.flatMap((plan) => plan.sources)) {
+      await expect(sources.getByRole("link", { name: label, exact: true })).toHaveAttribute(
         "href",
         url,
       );
     }
-    const box = (await dialog.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(375);
-    expect(box.y + box.height).toBeLessThanOrEqual(667);
-    const lastLink = dialog.getByRole("link").last();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const lastLink = sources.getByRole("link").last();
     await lastLink.scrollIntoViewIfNeeded();
     await expect(lastLink).toBeInViewport();
-    const close = dialog.getByRole("button", { name: "Close" });
-    await expect(close).toBeInViewport({ ratio: 1 });
-    await close.click();
-    await expect(dialog).toHaveCount(0);
 
-    await trigger.focus();
+    await summary.focus();
     await page.keyboard.press("Enter");
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    await expect(description).toBeHidden();
+    await page.keyboard.press("Space");
+    await expect(description).toBeVisible();
+    await expect(summary).toBeFocused();
   });
 }
 

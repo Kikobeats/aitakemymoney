@@ -15,12 +15,9 @@ import {
   runLabel,
 } from "../lib/format.ts";
 import { EFFORTS, MODELS, type Lab, type Model, type Run } from "../lib/models.ts";
-import {
-  MODELS_WITH_UNKNOWN_USAGE,
-  PLANS,
-  monthlyApiValue,
-  type Plan,
-} from "../lib/plans.ts";
+import { MODELS_WITH_UNKNOWN_USAGE, PLANS, type Plan } from "../lib/plans.ts";
+import { USAGE_ROWS, type UsageRow } from "../lib/real-api-pricing.ts";
+import { monthlyApiValue, usageFromRows } from "../lib/usage.ts";
 import {
   MAX_COMPARED_MODELS,
   allSetups,
@@ -36,7 +33,6 @@ import {
   type Setup,
 } from "../lib/value.ts";
 import { EXPECTED_CLOSE_CALLS } from "./expected-close-calls.ts";
-import DATASET from "./real-api-pricing.json" with { type: "json" };
 import { EXPECTED_RECOMMENDATIONS } from "./expected-recommendations.ts";
 
 const SOURCE = { label: "Test", url: "https://example.com" };
@@ -213,69 +209,83 @@ test("a plan with an unknown limit never leads to a cheaper plan from the same c
   }
 });
 
-test("plan estimates follow the published rule, using the saved dataset extract", () => {
-  const FIRST_RANGE_DATE = "2026-09-01";
-  type Amount = { monthlyMTok: number; pricePerMTok: number };
-  const apiValue = ({ monthlyMTok, pricePerMTok }: Amount) => monthlyMTok * pricePerMTok;
-  const toAmount = ({ monthlyMTok, pricePerMTok }: Amount) => ({ monthlyMTok, pricePerMTok });
-  const byValue = (a: Amount, b: Amount) => apiValue(a) - apiValue(b);
-  const sharesPlanLimit = ({ model }: { model: string }) =>
-    !model.startsWith("claude-fable") && model !== "gemini-4-argon";
-
-  for (const { id, usage } of PLANS) {
-    const adopted = DATASET.adopted.filter((row) => row.planId === id && sharesPlanLimit(row));
-    const [main] = adopted
-      .filter(({ confidence }) => confidence !== "low")
-      .sort((a, b) => b.to.localeCompare(a.to));
-    if (!main) {
-      assert.equal(usage, undefined, id);
-      continue;
-    }
-    const range = [
-      ...adopted.filter(({ from }) => from >= FIRST_RANGE_DATE),
-      ...DATASET.otherMeasurements.filter(
-        (entry) => entry.planId === id && entry.date >= FIRST_RANGE_DATE,
-      ),
-    ].sort(byValue);
-    assert.deepEqual(
-      [usage!.low, usage!.main, usage!.high].map(toAmount),
-      [range[0], main, range.at(-1)!].map(toAmount),
-      id,
-    );
-    assert.match(usage!.main.source.url, /Fei-Craft\/real-api-pricing\/blob\/cce3f28/, id);
-  }
+const createRow = (row: Partial<UsageRow> = {}): UsageRow => ({
+  id: `plan::${row.model ?? "claude-opus-5.5"}`,
+  model: "claude-opus-5.5",
+  model_display: "Claude Opus 5.5",
+  monthly_yi: 10,
+  confidence: "high",
+  data_date: "2026-10-01",
+  ...row,
 });
 
-test("every measurement from a note proves whether it covers a week or a month", () => {
-  const WEEKS_PER_MONTH = 4;
-  const MTOK_PER_YI = 100;
-  const MAX_RECALCULATION_ERROR = 0.001;
-  const IS_WEEKLY = /亿\s*\/周|周读数/;
-  const IS_MONTHLY = /亿\s*\/月|monthlyYi/;
+test("plan estimates come straight from points.json", () => {
+  const expected = {
+    "claude-pro": ["claude_pro::claude-opus-5.5", 1276, 1276, 1984],
+    "claude-max": ["claude_max_5x::claude-opus-5.5", 7682, 7682, 7682],
+    "claude-ultra": ["claude_max_20x::claude-opus-5.5", 13214, 13214, 13214],
+    "chatgpt-plus": ["chatgpt_plus::gpt-6.1-sol", 135, 299, 323],
+    "chatgpt-pro-200": ["chatgpt_pro_20x::gpt-6-astra", 5604, 5604, 5604],
+    "google-ai-pro": ["google_ai_pro_us::gemini-4-neon", 342, 342, 494],
+    "google-ai-ultra-100": ["google_ai_ultra_5x_us::gemini-4-neon", 2131, 2131, 2131],
+    "google-ai-ultra-200": ["google_ai_ultra_20x_us::gemini-4-neon", 7007, 7007, 7007],
+  };
+  const actual = Object.fromEntries(
+    PLANS.flatMap(({ id, usage }) => {
+      if (!usage) return [];
+      const row = USAGE_ROWS.find(({ id: rowId }) => rowId === expected[id as keyof typeof expected]?.[0]);
+      assert.equal(usage.main.monthlyMTok, Math.round(row!.monthly_yi * 100), id);
+      const values = [usage.low, usage.main, usage.high].map((entry) =>
+        Math.round(monthlyApiValue(entry)),
+      );
+      return [[id, [row!.id, ...values]]];
+    }),
+  );
+  assert.deepEqual(actual, expected);
+});
 
-  for (const entry of DATASET.otherMeasurements) {
-    const { row, quote, amountYi, period, monthlyMTok, pricePerMTok } = entry;
-    const name = `${row}: ${quote}`;
-    assert.ok(period === "week" || period === "month", name);
-    const periods = period === "week" ? WEEKS_PER_MONTH : 1;
-    assert.ok(Math.abs(amountYi * MTOK_PER_YI * periods - monthlyMTok) < 0.01, name);
+test("the main estimate is the newest row rated medium or high", () => {
+  const mainFor = (...rows: UsageRow[]) =>
+    usageFromRows(rows, "plan", "Plan")?.main.monthlyMTok;
+  const older = createRow({ monthly_yi: 1, data_date: "2026-09-05~2026-10-01" });
+  const newer = createRow({ monthly_yi: 2, confidence: "medium", data_date: "2026-09-01~2026-10-02" });
+  const newestLow = createRow({ monthly_yi: 3, confidence: "low", data_date: "2026-11-01" });
+  assert.equal(mainFor(older, newer, newestLow), 200);
+  assert.equal(mainFor(newestLow), undefined);
+  assert.equal(mainFor(createRow({ id: "plan_other::claude-opus-5.5" })), undefined);
+});
 
-    if (entry.recalculation) {
-      const { usd, percentOfWeek } = entry.recalculation;
-      const weeklyValue = (usd / percentOfWeek) * 100;
-      const recalculated = (weeklyValue * WEEKS_PER_MONTH) / pricePerMTok;
-      assert.ok(Math.abs(recalculated / monthlyMTok - 1) < MAX_RECALCULATION_ERROR, name);
-      continue;
-    }
+test("low and high use rows since September, plus the main estimate", () => {
+  const rangeFor = (...rows: UsageRow[]) => {
+    const { low, main, high } = usageFromRows(rows, "plan", "Plan")!;
+    return [low, main, high].map(({ monthlyMTok }) => monthlyMTok);
+  };
+  const main = createRow({ monthly_yi: 10, data_date: "2026-11-01" });
+  const lowConfidence = createRow({ monthly_yi: 5, confidence: "low", data_date: "2026-09-01" });
+  const tooOld = createRow({ monthly_yi: 1, data_date: "2026-08-31~2026-09-30" });
+  const high = createRow({ monthly_yi: 20, data_date: "2026-09-02" });
+  assert.deepEqual(rangeFor(tooOld, high, main, lowConfidence), [500, 1000, 2000]);
+  assert.deepEqual(rangeFor(tooOld), [100, 100, 100]);
+});
 
-    const evidence = entry.periodEvidence!.quote;
-    assert.ok(evidence.includes(String(amountYi)), name);
-    assert.equal(IS_WEEKLY.test(evidence), period === "week", name);
-    assert.equal(IS_MONTHLY.test(evidence), period === "month", name);
-  }
-  for (const { row, leftOutBecause } of DATASET.leftOutMeasurements) {
-    assert.ok(leftOutBecause.length > 0, row);
-  }
+test("Fable, Argon and models without a known price don't affect estimates", () => {
+  const main = createRow();
+  const others = ["claude-fable-5.2", "gemini-4-argon", "unpriced-model"].map((model) =>
+    createRow({ model, monthly_yi: 99, data_date: "2026-11-30" }),
+  );
+  const usage = usageFromRows([main, ...others], "plan", "Plan")!;
+  assert.deepEqual([usage.low, usage.main, usage.high], [usage.main, usage.main, usage.main]);
+  assert.equal(usage.main.monthlyMTok, 1000);
+});
+
+test("warnings use only the file's confidence, model and dates", () => {
+  const warningFor = (row: Partial<UsageRow>) =>
+    usageFromRows([createRow(row)], "plan", "Claude Ultra")!.warning;
+  assert.equal(warningFor({ confidence: "high" }), undefined);
+  assert.equal(
+    warningFor({ confidence: "medium", data_date: "2026-09-22~2026-09-27" }),
+    "Real API Pricing rates its Claude Ultra estimate medium confidence. It's based on Claude Opus 5.5, September 22, 2026 to September 27, 2026.",
+  );
 });
 
 test("MTok matches the dataset for measured models and converts by price for others", () => {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Bar } from "@/components/bar";
+import { DataSources } from "@/components/data-sources";
 import { PageShell } from "@/components/page-shell";
 import { SourceLink } from "@/components/source-link";
 import { CATALOG } from "@/lib/catalog";
@@ -177,6 +178,9 @@ export default function TopPage() {
         speed: <SourceLink href={SNAPSHOT.url}>Artificial Analysis</SourceLink>, {SNAPSHOT.date}. See
         &quot;See how we choose and our sources&quot; under Check my plan for how usage is estimated.
       </p>
+      <div className="mt-8">
+        <DataSources />
+      </div>
     </PageShell>
   );
 }

@@ -171,7 +171,7 @@ test("the snapshot gives the expected top picks", () => {
       notCompared.map(({ id }) => id),
     ]),
     [
-      [20, "chatgpt-plus gpt-6-2-sol medium", "claude-pro claude-opus-5-5 xhigh", []],
+      [20, "chatgpt-plus gpt-6-2-sol medium", null, []],
       [
         100,
         "claude-max claude-opus-5-5 xhigh",

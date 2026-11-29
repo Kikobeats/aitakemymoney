@@ -1,3 +1,4 @@
+import { DataSources } from "@/components/data-sources";
 import { Disclosure } from "@/components/disclosure";
 import { Explorer } from "@/components/explorer";
 import { PageShell } from "@/components/page-shell";
@@ -5,7 +6,8 @@ import { Plans, RunsTable } from "@/components/reference-tables";
 import { SourceLink } from "@/components/source-link";
 import { SAME_SPEED_PERCENT, planLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
-import { PLANS, REAL_API_PRICING, monthlyApiValue } from "@/lib/plans";
+import { PLANS } from "@/lib/plans";
+import { REAL_API_PRICING, monthlyApiValue } from "@/lib/usage";
 import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 const ESTIMATE_LABEL = { main: "used for the pick", low: "low", high: "high" };
@@ -21,37 +23,47 @@ function Method() {
         up to {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded.
       </p>
       <p>
-        Providers don&apos;t publish limits we can compare, so every usage estimate comes from{" "}
+        Providers don&apos;t publish limits we can compare, so every usage number comes from{" "}
+        <SourceLink href={REAL_API_PRICING.dataUrl}>points.json</SourceLink> in{" "}
         <SourceLink href={REAL_API_PRICING.url}>{REAL_API_PRICING.label}</SourceLink>, an open
-        dataset by Fei-Craft (MIT license), as of {REAL_API_PRICING.date}. Its sources include
-        Awesome Coding Plan (CC BY 4.0), and some of its other sources aren&apos;t open data. It
-        counts a month as four weeks. Many of its results come from one or a few accounts.
+        dataset by Fei-Craft (MIT license), dated {REAL_API_PRICING.date}. Its sources include
+        Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
       </p>
       <p>
-        For each plan, the main estimate is the newest measured result it has adopted and rates medium
-        or high confidence, leaving out Fable and Argon. We multiply its tokens by that model&apos;s average API price
-        per MTok (1 million tokens). Dividing by another model&apos;s average price gives its
-        MTok/mo. Dividing by its API cost per task gives its work. This assumes every model uses up
-        the limit in line with its API price, which may not be true. Task cost and speed cover the
-        whole benchmark, not just coding. Treat MTok and work as rough guides.
+        We only use results the file marks as samples, not ones it marks as derived. For each plan,
+        the main estimate is the newest one rated medium or high confidence. The low and high
+        estimates are the lowest and highest dollar values among the main estimate and results that
+        started in September 2026 or later. We leave out Fable and Argon, and models without an API
+        price in the file or on the provider&apos;s price page. The page shows a warning when the
+        main estimate isn&apos;t rated high confidence.
+      </p>
+      <p>
+        We multiply an estimate&apos;s tokens by that model&apos;s average API price per MTok (1
+        million tokens). Dividing by another model&apos;s average price gives its MTok/mo. Dividing
+        by its API cost per task gives its work. This assumes every model uses up the limit in line
+        with its API price, which may not be true. Task cost and speed cover the whole benchmark,
+        not just coding. Treat MTok and work as rough guides.
       </p>
       <p>
         Average prices use the dataset&apos;s token mix: 97% cached, 2.5% new input and 0.5% output.
         For Claude, the 2.5% is priced as cache writes. For Gemini, it&apos;s 90% cached, 9.5% new
         input and 0.5% output. Haiku&apos;s average counts 10% of tokens at its price for longer
-        prompts. GPT-6 Astra, GPT-6 Sol, GPT-6 Luna and GPT-6.1 Terra prices come from{" "}
+        prompts. Prices that aren&apos;t in the file come from{" "}
         <SourceLink href="https://developers.openai.com/api/docs/pricing">
           OpenAI API pricing
-        </SourceLink>
-        .
+        </SourceLink>{" "}
+        (GPT-6 Astra, GPT-6 Sol, GPT-6 Luna, GPT-6.1 Sol and GPT-6.1 Terra) and{" "}
+        <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">
+          Google API pricing
+        </SourceLink>{" "}
+        (Gemini 3.8 Flash).
       </p>
       <p>
-        The dataset says Fable uses 4 to 6.5 times as much of the limit as Opus, which is more than
-        its price suggests. Gemini 4 Argon has its own limit on Google AI Pro. We treat usage as
-        unknown for both and don&apos;t pick them for work. The dataset also says GPT-6 Astra used
-        up the ChatGPT Pro ($200) limit about 1.9 times faster than its price suggests, compared
-        with an older Sol. If that&apos;s still true, our ChatGPT Pro ($200) estimates for Sol are
-        too low.
+        Usage is unknown for Fable and Gemini 4 Argon, so we don&apos;t pick them for work. In the
+        file, both give far fewer tokens than their API prices suggest. On Claude Pro, Fable 5.2
+        gives 782 MTok a month and Opus 5.5 gives 3,046, but Fable&apos;s average price is only about
+        1.5 times as high. On Google AI Pro, Argon gives 85 MTok and Neon gives 691, but
+        Argon&apos;s list prices in the file are lower.
       </p>
       <ul className="grid gap-3">
         {PLANS.map(
@@ -88,26 +100,13 @@ function Method() {
         work on the main estimates.
       </p>
       <p>
-        Low and high estimates are the lowest and highest dollar values from adopted measured
-        results that started in September 2026 or later, and from separate measurements in
-        the notes for that plan&apos;s measured results, used or reported since then. We leave out
-        Fable and Argon. Those measurements count even if a newer one replaced them or
-        the dataset didn&apos;t use them in its average. They need a token count. Raw token counts
-        only count if the adopted result for that model also uses them, or if converting them
-        changes it by 5% or less. We leave out other calculations or parts of the same measurement, rounding
-        ranges, readings the dataset discarded, readings taken under larger temporary limits, values
-        calculated from another plan, and monthly totals based on an assumed number of usage windows
-        a week. Claude Ultra&apos;s high estimate uses 5.5 windows a week, because the dataset ties
-        that number to usage screenshots. They have no dates, so the number may have changed. Weekly
-        readings are multiplied by four. The Claude Ultra main estimate is the
-        exception, because the dataset&apos;s adopted result includes one. The estimates cover
-        different models and dates, so they&apos;re a rough check, not one measured range. Claude Max
-        and Google AI Ultra ($100) have only one estimate, so the check can miss uncertainty there.
-        The dataset also has research it hasn&apos;t adopted, and those results can be very
-        different.
+        Low and high estimates can cover different models and dates, so they&apos;re a rough check,
+        not one measured range. Claude Max, Claude Ultra, ChatGPT Pro ($200) and both Google AI Ultra
+        plans have only one estimate we can use, so the check can miss uncertainty there. A result
+        without a warning or close call can still be wrong.
       </p>
       <p>
-        The dataset hasn&apos;t adopted a measured estimate for ChatGPT Pro ($100) or the Grok plans we list, so
+        The file has no sample result for ChatGPT Pro ($100), and no result we can match to the Grok plans we list, so
         we can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
         If your plan&apos;s limit is unknown, we first look for the model on your plan with the
         lowest API cost per task that matches or beats your score, accuracy and speed. We
@@ -174,6 +173,7 @@ export default function Home() {
       <Disclosure title="See every number">
         <RunsTable />
       </Disclosure>
+      <DataSources />
     </PageShell>
   );
 }

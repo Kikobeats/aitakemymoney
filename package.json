@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test test/*.test.ts",
+    "update-usage": "node scripts/update-usage.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test"
   },
