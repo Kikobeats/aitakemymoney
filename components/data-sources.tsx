@@ -27,15 +27,18 @@ export function DataSources() {
             <SourceLink href={REAL_API_PRICING.url}>{REAL_API_PRICING.label}</SourceLink>, an
             open dataset from {REAL_API_PRICING.date}. We copy its usage numbers from{" "}
             <SourceLink href={REAL_API_PRICING.dataUrl}>points.json</SourceLink>. They&apos;re
-            rough estimates, and we use them to calculate MTok/mo.
+            rough third-party estimates, not a promise from the provider. We use them to calculate
+            MTok/mo.
           </dd>
         </div>
         <div>
           <dt>Coding accuracy, overall score, speed and cost per task</dt>
           <dd>
             <SourceLink href={SNAPSHOT.url}>Artificial Analysis</SourceLink>, checked{" "}
-            {SNAPSHOT.date}. Coding accuracy is the FrontierCode 2.0
-            score. Costs for Gemini 4 Carbon and Argon use the prices that start on December 1,
+            {SNAPSHOT.date}. Coding accuracy is the FrontierCode 2.0 score, which checks if
+            code changes are good enough to merge. It isn&apos;t the share of changes ready to merge.
+            Faster means less time per benchmark task, and speed covers the whole benchmark, not
+            just coding. Costs for Gemini 4 Carbon and Argon use the prices that start on December 1,
             2026.
           </dd>
         </div>
@@ -57,7 +60,7 @@ export function DataSources() {
             <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">Google</SourceLink>{" "}
             and{" "}
             <SourceLink href="https://developers.openai.com/api/docs/pricing">OpenAI</SourceLink>{" "}
-            pricing pages.
+            pricing pages, checked {SNAPSHOT.date}.
           </dd>
         </div>
         <div>

@@ -10,7 +10,7 @@ import {
   planLabel,
   runLabel,
 } from "../lib/format";
-import { MODELS } from "../lib/models";
+import { MODELS, SNAPSHOT } from "../lib/models";
 import { PLANS } from "../lib/plans";
 import { budgetPicks } from "../lib/top";
 import { EXPECTED_CLOSE_CALLS } from "../test/expected-close-calls";
@@ -136,17 +136,9 @@ test("every setup shows the right answer, reason and comparison without errors",
     await expect(page.getByText("out of those with a work bar (1x)"), name).toHaveCount(
       isCurrentKnown ? 0 : groupsWithBars.length,
     );
-    const consideredPlans = [setup.plan, result.pick?.plan].filter((plan) =>
-      rows.some((row) => row.plan === plan && monthlyTasks(row) !== undefined),
-    );
     const { plans: notCompared } = plansNotCompared(CATALOG, setup);
     await expect(page.getByText("Not compared:"), name).toHaveCount(notCompared.length ? 1 : 0);
-    const warnings = new Set(
-      [...consideredPlans, ...(ruledOutBy ? [ruledOutBy] : [])].flatMap(
-        (plan) => plan?.usage?.warning ?? [],
-      ),
-    );
-    await expect(page.getByText("Rough estimate:"), name).toHaveCount(warnings.size);
+    await expect(page.getByText("Rough estimate:"), name).toHaveCount(0);
     await expect(page.getByText("(Best pick)"), name).toHaveCount(
       result.kind === "switch" ? 1 : 0,
     );
@@ -232,14 +224,10 @@ test("the default result doesn't say plans that can't win could be better", asyn
   );
   await expect(page.getByText("Not compared:")).toHaveCount(0);
   await expect(
-    page.getByText(
-      "rates its Claude Ultra estimate medium confidence. It's based on Claude Opus 5.5, September 22, 2026 to September 27, 2026.",
-    ),
-  ).toBeVisible();
-  await expect(page.getByText("rates its ChatGPT Pro ($200) estimate")).toBeVisible();
-  await expect(page.getByText("post on X")).toHaveCount(0);
-  await expect(
     page.getByText("It's 43% faster and does about 2.6x the work.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Coding accuracy goes from 33% to 41%.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("You get fewer tokens")).toBeVisible();
   const rows = page.locator('[data-slot="compared-model"]');
@@ -323,7 +311,6 @@ test("Fable users only see options that are at least as fast", async ({ page }) 
     page.getByText("ChatGPT Pro ($100) would do more work than anything we can compare"),
   ).toBeVisible();
   await expect(page.getByText("could be better or worse")).toHaveCount(0);
-  await expect(page.getByText("rates its Claude Max estimate")).toHaveCount(0);
 });
 
 test("Argon's usage is unknown, and options on its plan come first", async ({ page }) => {
@@ -399,7 +386,7 @@ test("Fable is shown as having unknown usage", async ({ page }) => {
 });
 
 for (const width of [375, 1280]) {
-  test(`top picks show the right plans, warnings and bars at ${width}px`, async ({ page }) => {
+  test(`top picks show the right plans and bars at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await page.getByRole("link", { name: "Top picks" }).click();
@@ -421,11 +408,9 @@ for (const width of [375, 1280]) {
       for (const text of texts) await expect(picks.nth(index)).toContainText(text);
     }
     await expect(picks.getByText("Close call:")).toHaveCount(0);
-    await expect(picks.nth(0)).not.toContainText("Rough estimate:");
+    await expect(page.getByText("Rough estimate:")).toHaveCount(0);
     await expect(picks.nth(0)).toContainText("~1,520 MTok/mo, 3.9 min per task");
     await expect(picks.nth(0)).toContainText("Work1x");
-    await expect(picks.nth(1)).toContainText("rates its Claude Max estimate medium confidence");
-    await expect(picks.nth(2)).toContainText("rates its ChatGPT Pro ($200) estimate medium");
     await expect(picks.nth(2)).not.toContainText("ChatGPT Pro ($100)");
     await expect(picks.nth(1)).toContainText(
       "Usage limit unknown: ChatGPT Pro ($100). It could be better or worse.",
@@ -435,7 +420,7 @@ for (const width of [375, 1280]) {
 
     const awards = page.locator('[data-slot="award"]');
     await expect(awards.nth(0)).toContainText("Claude Fable 5.2 at high");
-    await expect(awards.nth(0)).toContainText("49.13% coding accuracy");
+    await expect(awards.nth(0)).toContainText("49% coding accuracy");
     await expect(awards.nth(1)).toContainText("GPT-6.2 Sol at medium");
 
     const usageWidths = await picks
@@ -479,11 +464,20 @@ for (const path of ["/", "/top"]) {
     );
     await expect(sources.getByRole("link", { name: "Artificial Analysis" })).toBeVisible();
     await expect(sources.getByText("Artificial Analysis data isn't open.")).toBeVisible();
+    await expect(sources.getByText(`pricing pages, checked ${SNAPSHOT.date}.`)).toBeVisible();
     for (const { label, url } of PLANS.flatMap((plan) => plan.sources)) {
       await expect(sources.getByRole("link", { name: label, exact: true })).toHaveAttribute(
         "href",
         url,
       );
+    }
+    const movedText = [
+      "which checks if code changes are good enough to merge",
+      "not a promise from the provider",
+    ];
+    for (const text of movedText) {
+      await expect(page.getByText(text)).toHaveCount(1);
+      await expect(sources.getByText(text)).toBeVisible();
     }
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -505,7 +499,7 @@ for (const path of ["/", "/top"]) {
 test("the full table can be focused and scrolled by keyboard on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  await page.getByText("See every number").click();
+  await page.getByText("See every number", { exact: true }).click();
   const region = page.getByRole("region", { name: "Every model run" });
   await region.focus();
   await expect(region).toBeFocused();

@@ -12,7 +12,9 @@ export const formatTaskCost = (value: number) => `$${value.toFixed(4)}`;
 
 export const formatScore = (score: number) => score.toFixed(2);
 
-export const formatAccuracy = (accuracy: number) => `${accuracy.toFixed(2)}%`;
+export const formatAccuracy = (accuracy: number) => `${Math.round(accuracy)}%`;
+
+export const formatExactAccuracy = (accuracy: number) => `${accuracy.toFixed(2)}%`;
 
 export const formatMTok = (mtok: number) =>
   `~${new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(mtok)} MTok/mo`;
@@ -60,7 +62,9 @@ export const describeSwitch = (
   return `${describeSpeed(current.run, pick.run)}${price} and does about ${formatRatio(usageRatio)} the work.`;
 };
 
-export const describeAccuracy = (current: Run, next: Run) =>
-  next.codingAccuracy === current.codingAccuracy
-    ? `Coding accuracy stays at ${formatAccuracy(next.codingAccuracy)}.`
-    : `Coding accuracy goes from ${formatAccuracy(current.codingAccuracy)} to ${formatAccuracy(next.codingAccuracy)}.`;
+export const describeAccuracy = (current: Run, next: Run) => {
+  const [before, after] = [current, next].map((run) => formatAccuracy(run.codingAccuracy));
+  return before === after
+    ? `Coding accuracy stays at about ${after}.`
+    : `Coding accuracy goes from ${before} to ${after}.`;
+};

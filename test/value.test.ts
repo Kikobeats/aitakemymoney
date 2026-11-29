@@ -7,6 +7,7 @@ import {
   describeSwitch,
   describeUnknownPlans,
   formatAccuracy,
+  formatExactAccuracy,
   formatMTok,
   formatRatio,
   formatScore,
@@ -17,7 +18,7 @@ import {
 import { EFFORTS, MODELS, type Lab, type Model, type Run } from "../lib/models.ts";
 import { MODELS_WITH_UNKNOWN_USAGE, PLANS, type Plan } from "../lib/plans.ts";
 import { USAGE_ROWS, type UsageRow } from "../lib/real-api-pricing.ts";
-import { monthlyApiValue, usageFromRows } from "../lib/usage.ts";
+import { findMTok, monthlyApiValue, usageFromRows } from "../lib/usage.ts";
 import {
   MAX_COMPARED_MODELS,
   allSetups,
@@ -244,9 +245,25 @@ test("plan estimates come straight from points.json", () => {
   assert.deepEqual(actual, expected);
 });
 
+test("every saved row has a positive amount and dates we can read", () => {
+  for (const { id, monthly_yi, data_date } of USAGE_ROWS) {
+    assert.ok(Number.isFinite(monthly_yi) && monthly_yi > 0, id);
+    for (const date of data_date.split("~")) {
+      assert.match(date, /^\d{4}-\d{2}(-\d{2})?$/, id);
+      assert.ok(!Number.isNaN(Date.parse(date)), id);
+    }
+  }
+});
+
+test("comparison numbers come from the right row, or stop the build if it's gone", () => {
+  assert.equal(findMTok("claude_pro::claude-fable-5.2"), 782);
+  assert.equal(findMTok("google_ai_pro_us::gemini-4-argon"), 85);
+  assert.throws(() => findMTok("claude_pro::missing"), /claude_pro::missing/);
+});
+
 test("the main estimate is the newest row rated medium or high", () => {
   const mainFor = (...rows: UsageRow[]) =>
-    usageFromRows(rows, "plan", "Plan")?.main.monthlyMTok;
+    usageFromRows(rows, "plan")?.main.monthlyMTok;
   const older = createRow({ monthly_yi: 1, data_date: "2026-09-05~2026-10-01" });
   const newer = createRow({ monthly_yi: 2, confidence: "medium", data_date: "2026-09-01~2026-10-02" });
   const newestLow = createRow({ monthly_yi: 3, confidence: "low", data_date: "2026-11-01" });
@@ -257,7 +274,7 @@ test("the main estimate is the newest row rated medium or high", () => {
 
 test("low and high use rows since September, plus the main estimate", () => {
   const rangeFor = (...rows: UsageRow[]) => {
-    const { low, main, high } = usageFromRows(rows, "plan", "Plan")!;
+    const { low, main, high } = usageFromRows(rows, "plan")!;
     return [low, main, high].map(({ monthlyMTok }) => monthlyMTok);
   };
   const main = createRow({ monthly_yi: 10, data_date: "2026-11-01" });
@@ -273,37 +290,27 @@ test("Fable and Argon don't affect estimates", () => {
   const others = ["claude-fable-5.2", "gemini-4-argon"].map((model) =>
     createRow({ model, monthly_yi: 99, data_date: "2026-11-30" }),
   );
-  const usage = usageFromRows([main, ...others], "plan", "Plan")!;
+  const usage = usageFromRows([main, ...others], "plan")!;
   assert.deepEqual([usage.low, usage.main, usage.high], [usage.main, usage.main, usage.main]);
   assert.equal(usage.main.monthlyMTok, 1000);
 });
 
 test("a row without a price stops the build instead of being ignored", () => {
   const unpriced = createRow({ model: "new-model", data_date: "2026-12-01" });
-  assert.throws(() => usageFromRows([createRow(), unpriced], "plan", "Plan"), /new-model/);
+  assert.throws(() => usageFromRows([createRow(), unpriced], "plan"), /new-model/);
 });
 
 test("only medium and high confidence can set the main estimate", () => {
   const unverified = createRow({ confidence: "unverified", data_date: "2026-12-01" });
-  assert.equal(usageFromRows([unverified], "plan", "Plan"), undefined);
+  assert.equal(usageFromRows([unverified], "plan"), undefined);
 });
 
 test("month-only dates count from the first day and are shown as a month", () => {
   const september = createRow({ monthly_yi: 5, data_date: "2026-09" });
   const october = createRow({ monthly_yi: 10, data_date: "2026-10-01" });
-  const usage = usageFromRows([september, october], "plan", "Plan")!;
+  const usage = usageFromRows([september, october], "plan")!;
   assert.equal(usage.low.monthlyMTok, 500);
   assert.match(usage.low.source.label, /, September 2026$/);
-});
-
-test("warnings use only the file's confidence, model and dates", () => {
-  const warningFor = (row: Partial<UsageRow>) =>
-    usageFromRows([createRow(row)], "plan", "Claude Ultra")!.warning;
-  assert.equal(warningFor({ confidence: "high" }), undefined);
-  assert.equal(
-    warningFor({ confidence: "medium", data_date: "2026-09-22~2026-09-27" }),
-    "Real API Pricing rates its Claude Ultra estimate medium confidence. It's based on Claude Opus 5.5, September 22, 2026 to September 27, 2026.",
-  );
 });
 
 test("MTok matches the dataset for measured models and converts by price for others", () => {
@@ -771,14 +778,26 @@ test("describes speed, savings, work and accuracy", () => {
   );
   assert.equal(
     describeAccuracy(mine.runs[0], createModel("a", "OpenAI", { codingAccuracy: 41.4 }).runs[0]),
-    "Coding accuracy goes from 40.00% to 41.40%.",
+    "Coding accuracy goes from 40% to 41%.",
   );
 });
 
-test("displayed values keep the precision used to compare them", () => {
+test("accuracy is rounded, without saying it goes from a number to the same number", () => {
+  const describe = (from: number, to: number) => {
+    const runWith = (codingAccuracy: number) =>
+      createModel("a", "OpenAI", { codingAccuracy }).runs[0];
+    return describeAccuracy(runWith(from), runWith(to));
+  };
+  assert.deepEqual([33.08, 41.4, 49.5].map(formatAccuracy), ["33%", "41%", "50%"]);
+  assert.equal(describe(33.08, 41.4), "Coding accuracy goes from 33% to 41%.");
+  assert.equal(describe(44.23, 44.41), "Coding accuracy stays at about 44%.");
+  assert.equal(describe(44.23, 44.23), "Coding accuracy stays at about 44%.");
+});
+
+test("the table of every number keeps the exact values used to compare models", () => {
   for (const { run } of allSetups(CATALOG)) {
     assert.equal(Number(formatScore(run.score)), run.score);
-    assert.equal(Number(formatAccuracy(run.codingAccuracy).slice(0, -1)), run.codingAccuracy);
+    assert.equal(Number(formatExactAccuracy(run.codingAccuracy).slice(0, -1)), run.codingAccuracy);
     assert.equal(Number(formatTaskCost(run.costPerTask).slice(1)), run.costPerTask);
   }
 });

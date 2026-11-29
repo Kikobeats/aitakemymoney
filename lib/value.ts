@@ -29,7 +29,7 @@ export const isSameSetup = (a: Setup, b: Setup) => a.plan === b.plan && a.run ==
 
 export const monthlyTasks = (
   { plan, model, run }: Setup,
-  estimate: Exclude<keyof Usage, "warning"> = "main",
+  estimate: keyof Usage = "main",
 ) => {
   if (!plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
   return monthlyApiValue(plan.usage[estimate]) / run.costPerTask;

@@ -10,7 +10,6 @@ export type Usage = {
   main: UsageEstimate;
   low: UsageEstimate;
   high: UsageEstimate;
-  warning?: string;
 };
 
 const MTOK_PER_YI = 100;
@@ -80,11 +79,7 @@ const toEstimate = (row: UsageRow): UsageEstimate => ({
 const sharesPlanLimit = ({ model }: UsageRow) =>
   !MODELS_WITH_OTHER_LIMITS.some((prefix) => model.startsWith(prefix));
 
-export const usageFromRows = (
-  rows: UsageRow[],
-  planKey: string,
-  planLabel: string,
-): Usage | undefined => {
+export const usageFromRows = (rows: UsageRow[], planKey: string): Usage | undefined => {
   const planRows = rows
     .filter((row) => row.id.startsWith(`${planKey}::`) && sharesPlanLimit(row))
     .map((row) => ({ row, estimate: toEstimate(row) }));
@@ -98,12 +93,7 @@ export const usageFromRows = (
     .filter(({ row }) => row === mainRow || firstDay(row) >= FIRST_RANGE_DATE)
     .map(({ estimate }) => estimate)
     .sort((a, b) => monthlyApiValue(a) - monthlyApiValue(b));
-  const warning =
-    mainRow.confidence === "high"
-      ? undefined
-      : `${REAL_API_PRICING.label} rates its ${planLabel} estimate ${mainRow.confidence} confidence. It's based on ${mainRow.model_display}, ${formatDates(mainRow)}.`;
-
-  return { main, low: range[0], high: range.at(-1)!, warning };
+  return { main, low: range[0], high: range.at(-1)! };
 };
 
 export const findMTok = (rowId: string) => {
@@ -112,5 +102,4 @@ export const findMTok = (rowId: string) => {
   return toMTok(row);
 };
 
-export const usageFor = (planKey: string, planLabel: string) =>
-  usageFromRows(USAGE_ROWS, planKey, planLabel);
+export const usageFor = (planKey: string) => usageFromRows(USAGE_ROWS, planKey);

@@ -16,7 +16,7 @@ import {
   planLabel,
   runLabel,
 } from "@/lib/format";
-import { MODELS, SNAPSHOT, type Effort } from "@/lib/models";
+import { MODELS, type Effort } from "@/lib/models";
 import { PLANS } from "@/lib/plans";
 import {
   MIN_USAGE_GAIN_PERCENT,
@@ -174,16 +174,7 @@ function Reason({ current, recommendation }: VerdictProps) {
 }
 
 function Verdict({ current, recommendation }: VerdictProps) {
-  const { pick } = recommendation;
   const { plans: notCompared, mustWin } = plansNotCompared(CATALOG, current);
-  const minimumPlan = recommendation.kind === "unknown" ? recommendation.minimum?.plan : undefined;
-  const plansWithWork = comparedSetups(CATALOG, current, pick)
-    .filter((row) => monthlyTasks(row) !== undefined)
-    .map(({ plan }) => plan);
-  const usedPlans = [current.plan, pick?.plan].filter((plan) => plan && plansWithWork.includes(plan));
-  const warnings = new Set(
-    [...usedPlans, minimumPlan].flatMap((plan) => plan?.usage?.warning ?? []),
-  );
   const { headline, action } = getAnswer(current, recommendation);
 
   return (
@@ -195,11 +186,6 @@ function Verdict({ current, recommendation }: VerdictProps) {
       <div className="mt-5 grid max-w-2xl gap-2 text-xl text-pretty">
         <Reason current={current} recommendation={recommendation} />
       </div>
-      {[...warnings].map((warning) => (
-        <p key={warning} className="mt-4 max-w-2xl text-pretty text-muted-foreground">
-          <strong className="text-foreground">Rough estimate:</strong> {warning}
-        </p>
-      ))}
       {notCompared.length > 0 && (
         <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">
           <strong className="text-foreground">Not compared:</strong>{" "}
@@ -260,15 +246,6 @@ export function Explorer() {
           pickLabel={PICK_LABELS[recommendation.kind]}
           showRelativeUsage={!plan.usage}
         />
-        <p className="mt-8 max-w-2xl text-sm text-muted-foreground">
-          Accuracy is the FrontierCode 2.0 score, which checks if code changes are good enough to
-          merge. It isn&apos;t the share of changes ready to merge. Faster means less time per benchmark task. Usage is a third-party estimate, not a
-          promise from the provider. Accuracy and speed:{" "}
-          <a href={SNAPSHOT.url} className="text-foreground underline underline-offset-4">
-            Artificial Analysis
-          </a>
-          , {SNAPSHOT.date}. See below for usage sources.
-        </p>
       </section>
     </>
   );

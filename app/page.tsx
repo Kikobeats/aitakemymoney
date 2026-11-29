@@ -22,7 +22,8 @@ function Method() {
         score and coding accuracy at least as high as yours, that take no longer per task. Then we
         pick the one that can do the most work. If nothing does at least{" "}
         {MIN_USAGE_GAIN_PERCENT}% more work, you stay. That minimum is our choice. A speed gain of
-        up to {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded.
+        up to {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded, but picks use the exact values. &quot;See every number&quot; shows
+        the exact accuracy.
       </p>
       <p>
         Providers don&apos;t publish limits we can compare, so every usage number comes from{" "}
@@ -35,8 +36,7 @@ function Method() {
         We only use results the file marks as samples, not ones it marks as derived. For each plan,
         the main estimate is the newest one rated medium or high confidence. The low and high
         estimates are the lowest and highest dollar values among the main estimate and results that
-        started in September 2026 or later. We leave out Fable and Argon. The page shows a warning when the
-        main estimate isn&apos;t rated high confidence.
+        started in September 2026 or later. We leave out Fable and Argon.
       </p>
       <p>
         We multiply an estimate&apos;s tokens by that model&apos;s average API price per MTok (1
@@ -57,7 +57,7 @@ function Method() {
         <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">
           Google API pricing
         </SourceLink>{" "}
-        (Gemini 3.6 Flash and Gemini 3.8 Flash).
+        (Gemini 3.6 Flash and Gemini 3.8 Flash), both checked {SNAPSHOT.date}.
       </p>
       <p>
         Usage is unknown for Fable and Gemini 4 Argon, so we don&apos;t pick them for work. In the
@@ -107,7 +107,7 @@ function Method() {
         Low and high estimates can cover different models and dates, so they&apos;re a rough check,
         not one measured range. Claude Max, Claude Ultra, ChatGPT Pro ($200) and both Google AI Ultra
         plans have only one estimate we can use, so the check can miss uncertainty there. A result
-        without a warning or close call can still be wrong.
+        without a close call can still be wrong.
       </p>
       <p>
         The file has no sample result for ChatGPT Pro ($100), and no result we can match to the Grok plans we list, so
@@ -129,7 +129,7 @@ function Method() {
       <p>
         Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}
         <SourceLink href={SNAPSHOT.url}>{SNAPSHOT.index}</SourceLink>, checked {SNAPSHOT.date},
-        except for the price details below. We include current Anthropic, Google, OpenAI and xAI
+        except where we name another source. We include current Anthropic, Google, OpenAI and xAI
         models that score at least 35 at their highest measured effort. Claude runs marked
         &quot;Default Fallback&quot; in the source include its fallback setup.
       </p>

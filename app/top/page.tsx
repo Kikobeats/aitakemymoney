@@ -15,7 +15,6 @@ import {
   planLabel,
   runLabel,
 } from "@/lib/format";
-import { SNAPSHOT } from "@/lib/models";
 import {
   STABLE_CUTOFFS,
   STRONG_CODING_PERCENT,
@@ -67,11 +66,6 @@ function BudgetResult({ budget, pick, closeRival, notCompared, mustWin }: Budget
         />
       </div>
       <div className="mt-4 grid max-w-2xl gap-2 text-sm text-pretty">
-        {pick.plan.usage!.warning && (
-          <p>
-            <strong>Rough estimate:</strong> {pick.plan.usage!.warning}
-          </p>
-        )}
         {closeRival && (
           <p>
             <strong>Close call:</strong> with other usage estimates, {planLabel(closeRival.plan)}{" "}
@@ -166,16 +160,12 @@ export default function TopPage() {
       </section>
 
       <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
-        Strong at coding means at least {STRONG_CODING_PERCENT}% of the top accuracy, or{" "}
+        Strong at coding means at least {STRONG_CODING_PERCENT}% of the top accuracy, or about{" "}
         {formatAccuracy(strongAccuracy(CATALOG))}. That cutoff is our choice. With this
         data, any whole-number cutoff from {STABLE_CUTOFFS.from}% to {STABLE_CUTOFFS.to}% gives the
-        same budget picks. Accuracy is the FrontierCode 2.0 score, which checks if code changes are
-        good enough to merge. It isn&apos;t the share of changes ready to merge. Work and
-        MTok are rough third-party estimates for using your whole limit on one model, not a promise
-        from the provider. Grok 4.7 doesn&apos;t reach the coding cutoff, so its plans
+        same budget picks. Grok 4.7 doesn&apos;t reach the coding cutoff, so its plans
         aren&apos;t listed. Usage is unknown for Fable and Gemini 4 Argon, so they can&apos;t be
-        budget picks. Speed covers the whole benchmark, not just coding. Accuracy and
-        speed: <SourceLink href={SNAPSHOT.url}>Artificial Analysis</SourceLink>, {SNAPSHOT.date}. See
+        budget picks. See
         &quot;See how we choose and our sources&quot; under Check my plan for how usage is estimated.
       </p>
       <div className="mt-8">

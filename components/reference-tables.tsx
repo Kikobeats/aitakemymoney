@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatAccuracy, formatScore, formatTaskCost, usd } from "@/lib/format";
+import { formatExactAccuracy, formatScore, formatTaskCost, usd } from "@/lib/format";
 import { MODELS } from "@/lib/models";
 import { PLANS, type Plan } from "@/lib/plans";
 
@@ -127,7 +127,7 @@ export function RunsTable() {
             <TableCell>{run.effort}</TableCell>
             <TableCell className="text-right">{formatScore(run.score)}</TableCell>
             <TableCell className="text-right">{formatTaskCost(run.costPerTask)}</TableCell>
-            <TableCell className="text-right">{formatAccuracy(run.codingAccuracy)}</TableCell>
+            <TableCell className="text-right">{formatExactAccuracy(run.codingAccuracy)}</TableCell>
             <TableCell className="text-right">{run.minutesPerTask.toFixed(1)}</TableCell>
             <TableCell className="text-right">
               {usd(model.inputPrice)} / {usd(model.outputPrice)}
