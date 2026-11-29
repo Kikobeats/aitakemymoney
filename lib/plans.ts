@@ -125,7 +125,7 @@ export const PLANS: Plan[] = [
     usage: usage(estimate(191, WOKEY), {
       low: estimate(65, WOKEY_LOWER_QUARTILE),
       high: estimate(323, benchLeader("GPT-6 Sol", "September 24, 2026")),
-      warning: "The ChatGPT Plus estimate comes from only 5 accounts, and their usage varied a lot.",
+      warning: "The ChatGPT Plus estimate comes from only 5 accounts, and their measured limits varied a lot.",
     }),
   },
   {

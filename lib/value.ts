@@ -8,6 +8,8 @@ export type Catalog = { plans: Plan[]; models: Model[] };
 export const MAX_COMPARED_MODELS = 5;
 export const MIN_USAGE_GAIN_PERCENT = 10;
 
+const MIN_USAGE_RATIO = 1 + MIN_USAGE_GAIN_PERCENT / 100;
+
 export const modelsInPlan = (models: Model[], { lab, excludedModels = [] }: Plan) =>
   models.filter((model) => model.lab === lab && !excludedModels.includes(model.id));
 
@@ -32,7 +34,7 @@ export const monthlyTasks = (
   return plan.usage[estimate].monthlyApiValue / run.costPerTask;
 };
 
-const givesLessUsage = (plan: Plan, than: Plan) =>
+export const givesLessUsage = (plan: Plan, than: Plan) =>
   plan.lab === than.lab && plan.price < than.price;
 
 const byMostTasks = (a: Setup, b: Setup) => (monthlyTasks(b) ?? 0) - (monthlyTasks(a) ?? 0);
@@ -51,18 +53,50 @@ const affordableMatches = (catalog: Catalog, { plan, run: current }: Setup) =>
     )
     .sort(byMostTasks);
 
+const cheapestMatchOnUnknownPlan = (
+  { models }: Catalog,
+  { plan, model: currentModel, run: current }: Setup,
+): Setup | undefined => {
+  if (plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(currentModel.id)) return undefined;
+  return modelsInPlan(models, plan)
+    .filter(({ id }) => !MODELS_WITH_UNKNOWN_USAGE.has(id))
+    .flatMap((model) => model.runs.map((run) => ({ plan, model, run })))
+    .filter(({ run }) => isAtLeastAsGood(run, current))
+    .sort((a, b) => a.run.costPerTask - b.run.costPerTask)[0];
+};
+
+const findCloseRival = (matches: Setup[], current: Setup) => {
+  const currentLow = monthlyTasks(current, "low")!;
+  return matches.find(
+    (match) =>
+      match.plan !== current.plan &&
+      !givesLessUsage(match.plan, current.plan) &&
+      monthlyTasks(match, "high")! / currentLow >= MIN_USAGE_RATIO,
+  );
+};
+
 export type Recommendation =
-  | { kind: "stay"; pick: Setup }
+  | { kind: "stay"; pick: Setup; closeRival: Setup | undefined }
   | { kind: "switch"; pick: Setup; usageRatio: number; isUncertain: boolean }
   | { kind: "unknown"; pick: Setup | undefined };
 
 export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
   const currentTasks = monthlyTasks(current);
-  const [best] = affordableMatches(catalog, current);
-  if (currentTasks === undefined) return { kind: "unknown", pick: best };
+  const matches = affordableMatches(catalog, current);
+  const [best] = matches;
+
+  if (currentTasks === undefined) {
+    const samePlan = cheapestMatchOnUnknownPlan(catalog, current);
+    const samePlanRatio = samePlan ? current.run.costPerTask / samePlan.run.costPerTask : 0;
+    return samePlan && samePlanRatio >= MIN_USAGE_RATIO
+      ? { kind: "switch", pick: samePlan, usageRatio: samePlanRatio, isUncertain: false }
+      : { kind: "unknown", pick: best };
+  }
 
   const usageRatio = monthlyTasks(best)! / currentTasks;
-  if (usageRatio < 1 + MIN_USAGE_GAIN_PERCENT / 100) return { kind: "stay", pick: current };
+  if (usageRatio < MIN_USAGE_RATIO) {
+    return { kind: "stay", pick: current, closeRival: findCloseRival(matches, current) };
+  }
 
   return {
     kind: "switch",
@@ -85,31 +119,39 @@ export const comparedSetups = (catalog: Catalog, current: Setup, pick: Setup | u
   return shown.sort(byMostTasks);
 };
 
+const monthlyApiValueLimit = (plans: Plan[], plan: Plan) =>
+  Math.min(
+    ...plans.flatMap((bigger) =>
+      bigger.usage && givesLessUsage(plan, bigger) ? [bigger.usage.main.monthlyApiValue] : [],
+    ),
+  );
+
 type UnknownPlanOptions = {
   maxPrice: number;
-  currentPlan?: Plan;
+  tasksToBeat: number;
   qualifies: (run: Run) => boolean;
 };
 
 export const unknownPlansThatCouldWin = (
   { plans, models }: Catalog,
-  { maxPrice, currentPlan, qualifies }: UnknownPlanOptions,
-) => {
-  const comparedPlans = plans.filter(
-    (plan) => plan === currentPlan || (plan.usage && plan.price <= maxPrice),
-  );
-  return plans.filter(
-    (plan) =>
-      !plan.usage &&
-      plan.price <= maxPrice &&
-      !comparedPlans.some((compared) => plan === compared || givesLessUsage(plan, compared)) &&
-      modelsInPlan(models, plan).some(({ runs }) => runs.some(qualifies)),
-  );
-};
-
-export const plansNotCompared = (catalog: Catalog, current: Setup) =>
-  unknownPlansThatCouldWin(catalog, {
-    maxPrice: current.plan.price,
-    currentPlan: current.plan,
-    qualifies: (run) => isAtLeastAsGood(run, current.run),
+  { maxPrice, tasksToBeat, qualifies }: UnknownPlanOptions,
+) =>
+  plans.filter((plan) => {
+    if (plan.usage || plan.price > maxPrice) return false;
+    const valueLimit = monthlyApiValueLimit(plans, plan);
+    return modelsInPlan(models, plan).some(({ runs }) =>
+      runs.some((run) => qualifies(run) && valueLimit / run.costPerTask > tasksToBeat),
+    );
   });
+
+export const plansNotCompared = (catalog: Catalog, current: Setup) => {
+  const [best] = affordableMatches(catalog, current);
+  const bestTasks = best ? monthlyTasks(best)! : 0;
+  const minTasksToSwitch = (monthlyTasks(current) ?? 0) * MIN_USAGE_RATIO;
+
+  return unknownPlansThatCouldWin(catalog, {
+    maxPrice: current.plan.price,
+    tasksToBeat: Math.max(bestTasks, minTasksToSwitch),
+    qualifies: (run) => isAtLeastAsGood(run, current.run),
+  }).filter((plan) => plan !== current.plan && !givesLessUsage(plan, current.plan));
+};

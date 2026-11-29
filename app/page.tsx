@@ -53,7 +53,11 @@ function Method() {
       </ul>
       <p>
         If a pick on another plan has a lowest estimate that doesn&apos;t beat your plan&apos;s
-        highest, we call the recommendation uncertain. The low, main and high figures can come from
+        highest, we call the recommendation uncertain. If we say to keep your setup, it&apos;s a
+        close call when another plan&apos;s highest estimate would give you at least{" "}
+        {MIN_USAGE_GAIN_PERCENT}% more usage than your plan&apos;s lowest. Smaller plans from your
+        own company don&apos;t count. If there are several, we show the one with the most usage on
+        the main estimates. The low, main and high figures can come from
         different models, dates and methods, so they&apos;re a rough check, not one measured range.
         Some cover only one model, and one covers a former plan.
       </p>
@@ -73,10 +77,14 @@ function Method() {
       <p>
         We found no reliable current estimate for ChatGPT Pro ($100) or the Grok plans, so we
         can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
-        If your plan&apos;s limit is unknown, we don&apos;t suggest a cheaper plan from the same
-        company. We list a plan as not compared only if one of its models has an overall score and
-        coding accuracy at least as high as yours. We leave it out if your plan, or a plan we
-        compared, is a bigger plan from the same company. Google&apos;s plan prices are rounded.
+        If your plan&apos;s limit is unknown, we first look for the model on your plan with the
+        lowest API cost per task and a score and coding accuracy at least as high as yours. We
+        suggest it if it gives you at least {MIN_USAGE_GAIN_PERCENT}% more usage. Otherwise, we may
+        show an option on another plan, but not a cheaper one from the same company. We list a plan
+        as not compared only if it could become our pick: one of its models must be at least as good
+        as yours and able to give you enough usage, while the plan gives less than any bigger plan
+        from the same company with a known estimate, even one over your budget. We leave it out if
+        it&apos;s a smaller plan from your own company. Google&apos;s plan prices are rounded.
       </p>
       <p>
         Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}

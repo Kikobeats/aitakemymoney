@@ -65,6 +65,12 @@ function Reason({ current, recommendation }: VerdictProps) {
       <>
         <p>{describeSwitch(current, recommendation)}</p>
         <p>{describeAccuracy(current.run, recommendation.pick.run)}</p>
+        {!current.plan.usage && (
+          <p className="text-base">
+            <strong>Usage limit unknown:</strong> we can compare models on your plan, but we
+            can&apos;t tell if another plan would give you more usage.
+          </p>
+        )}
         {recommendation.isUncertain && (
           <p className="text-base">
             <strong>This one is uncertain.</strong> With other usage estimates, you could get the
@@ -77,10 +83,20 @@ function Reason({ current, recommendation }: VerdictProps) {
 
   if (recommendation.kind === "stay") {
     return (
-      <p>
-        Nothing we can compare for the same price or less is at least as good and gives you at
-        least {MIN_USAGE_GAIN_PERCENT}% more usage. Your coding accuracy is {formatAccuracy(current.run.codingAccuracy)}.
-      </p>
+      <>
+        <p>
+          Nothing we can compare for the same price or less is at least as good and gives you at
+          least {MIN_USAGE_GAIN_PERCENT}% more usage. Your coding accuracy is{" "}
+          {formatAccuracy(current.run.codingAccuracy)}.
+        </p>
+        {recommendation.closeRival && (
+          <p className="text-base">
+            <strong>Close call:</strong> with other usage estimates,{" "}
+            {planLabel(recommendation.closeRival.plan)} with {runLabel(recommendation.closeRival)}{" "}
+            could give you at least {MIN_USAGE_GAIN_PERCENT}% more usage.
+          </p>
+        )}
+      </>
     );
   }
 

@@ -84,6 +84,12 @@ test("every setup shows the right answer, reason and comparison without errors",
 
     const isUncertain = result.kind === "switch" && result.isUncertain;
     await expect(page.getByText("This one is uncertain."), name).toHaveCount(isUncertain ? 1 : 0);
+    const hasCloseCall = result.kind === "stay" && result.closeRival;
+    await expect(page.getByText("Close call:"), name).toHaveCount(hasCloseCall ? 1 : 0);
+    const comparesOnlyOwnPlan = result.kind === "switch" && !setup.plan.usage;
+    await expect(page.getByText("we can compare models on your plan"), name).toHaveCount(
+      comparesOnlyOwnPlan ? 1 : 0,
+    );
     const consideredPlans = result.pick ? [setup.plan, result.pick.plan] : [setup.plan];
     const notCompared = plansNotCompared(CATALOG, setup);
     await expect(page.getByText("Not compared:"), name).toHaveCount(notCompared.length ? 1 : 0);
@@ -173,6 +179,40 @@ test("ChatGPT Pro ($100) users aren't told to move down to ChatGPT Plus", async 
   await expect(
     page.locator('[data-slot="compared-model"]', { hasText: "ChatGPT Plus ($20)" }),
   ).toHaveCount(0);
+});
+
+test("ChatGPT Pro ($100) users see a better model on their own plan", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, "I pay for", "ChatGPT Pro ($100)");
+  await choose(page, "and use", "GPT-6.2 Astra");
+  await page.getByRole("button", { name: "low", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep ChatGPT Pro ($100).");
+  await expect(page.getByText("Use GPT-6.2 Sol at medium.", { exact: true })).toBeVisible();
+  await expect(page.getByText("about 1.6x the usage")).toBeVisible();
+  await expect(page.getByText("we can compare models on your plan")).toBeVisible();
+});
+
+test("Claude Max with Haiku at low doesn't list ChatGPT Pro ($100)", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, "I pay for", "Claude Max ($100)");
+  await choose(page, "and use", "Claude Haiku 5.5");
+  await page.getByRole("button", { name: "low", exact: true }).click();
+  const note = page.getByText("Not compared:").locator("..");
+  await expect(note).toContainText("Grok Super ($100). We found no reliable usage estimate. It");
+  await expect(note).not.toContainText("ChatGPT Pro");
+});
+
+test("a close result shows the plan that could be better", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, "I pay for", "Google AI Ultra ($100)");
+  await choose(page, "and use", "Gemini 4 Neon");
+  await page.getByRole("button", { name: "low", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Keep Google AI Ultra ($100).",
+  );
+  await expect(page.getByText("Close call:").locator("..")).toContainText(
+    "Claude Max ($100) with Claude Opus 5.5 at medium could give you at least 10% more usage.",
+  );
 });
 
 test("the plan controls which models are available, and earlier choices come back", async ({

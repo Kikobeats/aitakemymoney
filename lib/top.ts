@@ -1,6 +1,7 @@
 import type { Plan } from "./plans.ts";
 import {
   allSetups,
+  givesLessUsage,
   monthlyTasks,
   unknownPlansThatCouldWin,
   type Catalog,
@@ -50,10 +51,14 @@ export const budgetPicks = (catalog: Catalog, cutoffPercent?: number): BudgetPic
         budget,
         pick,
         closeRival: others.find(
-          (other) => other.plan !== pick.plan && monthlyTasks(other, "high")! >= pickLow,
+          (other) =>
+            other.plan !== pick.plan &&
+            !givesLessUsage(other.plan, pick.plan) &&
+            monthlyTasks(other, "high")! >= pickLow,
         ),
         notCompared: unknownPlansThatCouldWin(catalog, {
           maxPrice: budget,
+          tasksToBeat: monthlyTasks(pick)!,
           qualifies: ({ codingAccuracy }) => codingAccuracy >= minimum,
         }),
       },

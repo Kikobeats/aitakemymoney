@@ -167,7 +167,8 @@ test("a plan with an unknown limit never leads to a cheaper plan from the same c
 
   for (const setup of allSetups(CATALOG).filter((entry) => !entry.plan.usage)) {
     const { pick } = recommend(CATALOG, setup);
-    assert.notEqual(pick?.plan.lab, setup.plan.lab, setupLabel(setup));
+    const movesDown = pick?.plan.lab === setup.plan.lab && pick.plan.price < setup.plan.price;
+    assert.ok(!movesDown, setupLabel(setup));
   }
 });
 
@@ -209,8 +210,26 @@ test("every setup follows the published rule, and following a switch leads to st
 
     const currentTasks = monthlyTasks(setup);
 
-    if (currentTasks === undefined) assert.equal(result.kind, "unknown", name);
-    else if (mostTasks >= currentTasks * 1.1) assert.equal(result.kind, "switch", name);
+    if (currentTasks === undefined) {
+      const samePlanCosts = setups
+        .filter(
+          ({ plan, run }) =>
+            plan === setup.plan &&
+            !plan.usage &&
+            run.score >= setup.run.score &&
+            run.codingAccuracy >= setup.run.codingAccuracy,
+        )
+        .map(({ run }) => run.costPerTask);
+      const lowestCost = Math.min(...samePlanCosts);
+      if (setup.run.costPerTask / lowestCost >= 1.1) {
+        assert.ok(result.kind === "switch" && result.pick.plan === setup.plan, name);
+        assert.equal(result.pick.run.costPerTask, lowestCost, name);
+        assert.notEqual(recommend(CATALOG, result.pick).kind, "switch", name);
+      } else assert.equal(result.kind, "unknown", name);
+      continue;
+    }
+
+    if (mostTasks >= currentTasks * 1.1) assert.equal(result.kind, "switch", name);
     else assert.equal(result.kind, "stay", name);
 
     if (result.kind === "switch") {
@@ -250,11 +269,9 @@ test("the comparison shows affordable matches, the current setup and the pick on
 });
 
 test("lists exactly the unknown plans that could win while giving less than bigger plans", () => {
-  const largestPossibleUsage = (plan: Plan, maxPrice: number) => {
+  const largestPossibleUsage = (plan: Plan) => {
     const biggerPlanValues = PLANS.flatMap(({ lab, price, usage }) =>
-      lab === plan.lab && price > plan.price && price <= maxPrice && usage
-        ? [usage.main.monthlyApiValue]
-        : [],
+      lab === plan.lab && price > plan.price && usage ? [usage.main.monthlyApiValue] : [],
     );
     const monthlyApiValue = Math.min(1e12, ...biggerPlanValues.map((value) => value * 0.9999));
     const estimate = { monthlyApiValue, source: SOURCE };
@@ -264,7 +281,7 @@ test("lists exactly the unknown plans that could win while giving less than bigg
   for (const setup of allSetups(CATALOG)) {
     const listed = plansNotCompared(CATALOG, setup);
     for (const plan of PLANS.filter((entry) => !entry.usage && entry !== setup.plan)) {
-      const usage = largestPossibleUsage(plan, setup.plan.price);
+      const usage = largestPossibleUsage(plan);
       const plans = PLANS.map((entry) => (entry === plan ? { ...plan, usage } : entry));
       const couldWin = recommend({ plans, models: MODELS }, setup).pick?.plan.id === plan.id;
       assert.equal(listed.includes(plan), couldWin, `${setupLabel(setup)}: ${plan.id}`);
@@ -281,6 +298,83 @@ test("ChatGPT Pro ($100) isn't listed after ChatGPT Pro ($200) has been compared
     const listed = plansNotCompared(CATALOG, setup).map(({ id }) => id);
     assert.ok(!listed.includes("chatgpt-pro-100"), effort);
   }
+});
+
+test("a bigger plan limits an unknown plan even when it's over budget", () => {
+  const listedFor = (label: string) => {
+    const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
+    return plansNotCompared(CATALOG, setup).map(({ id }) => id);
+  };
+  assert.deepEqual(listedFor("claude-max claude-haiku-5-5 low"), ["grok-super"]);
+  assert.ok(listedFor("claude-max claude-opus-5-5 medium").includes("chatgpt-pro-100"));
+});
+
+test("an unknown plan must be able to give at least 10% more usage to be listed", () => {
+  const unknown = createPlan("unknown", "OpenAI", 100);
+  const listedWhenBiggerPlanGives = (main: number) => {
+    const bigger = createPlan("bigger", "OpenAI", 200, { main });
+    return plansNotCompared({ plans: [myPlan, unknown, bigger], models: [mine, other] }, current);
+  };
+  assert.deepEqual(listedWhenBiggerPlanGives(109), []);
+  assert.deepEqual(listedWhenBiggerPlanGives(110), []);
+  assert.deepEqual(listedWhenBiggerPlanGives(111), [unknown]);
+});
+
+test("a stay is a close call when another plan's range reaches the 10% minimum", () => {
+  const rivalFor = (high: number) => {
+    const plan = createPlan("other-plan", "OpenAI", 100, { main: 100, high });
+    const result = recommendWith(plan);
+    return result.kind === "stay" ? result.closeRival?.plan.id : result.kind;
+  };
+  assert.equal(rivalFor(109.99), undefined);
+  assert.equal(rivalFor(110), "other-plan");
+});
+
+test("a smaller plan from the same company is never a close call", () => {
+  const smaller = createPlan("smaller", "Anthropic", 20, { main: 50, high: 500 });
+  const result = recommend({ plans: [myPlan, smaller], models: [mine] }, current);
+  assert.ok(result.kind === "stay" && result.closeRival === undefined);
+
+  for (const setup of allSetups(CATALOG)) {
+    const recommendation = recommend(CATALOG, setup);
+    if (recommendation.kind !== "stay" || !recommendation.closeRival) continue;
+    assert.notEqual(recommendation.closeRival.plan.lab, setup.plan.lab, setupLabel(setup));
+  }
+});
+
+test("models on a plan with an unknown limit are compared by task cost", () => {
+  const plan = createPlan("unknown", "OpenAI", 100);
+  const resultFor = (costPerTask: number, run: Partial<Run> = {}) => {
+    const better = createModel("better", "OpenAI", { costPerTask, ...run });
+    const catalog = { plans: [plan, myPlan], models: [mine, other, better] };
+    return recommend(catalog, { plan, model: other, run: other.runs[0] });
+  };
+
+  const result = resultFor(0.5);
+  assert.ok(result.kind === "switch" && result.usageRatio === 2 && !result.isUncertain);
+  assert.deepEqual([result.pick.plan, result.pick.model.id], [plan, "better"]);
+  assert.equal(resultFor(0.95).kind, "unknown");
+  assert.equal(resultFor(0.5, { score: 49 }).kind, "unknown");
+  assert.equal(resultFor(0.5, { codingAccuracy: 39 }).kind, "unknown");
+});
+
+test("ChatGPT Pro ($100) users see better models on their own plan", () => {
+  const pickFor = (label: string) => {
+    const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
+    const result = recommend(CATALOG, setup);
+    return result.kind === "switch"
+      ? [setupLabel(result.pick), result.usageRatio.toFixed(2)]
+      : result.kind;
+  };
+  assert.deepEqual(pickFor("chatgpt-pro-100 gpt-6-2-astra low"), [
+    "chatgpt-pro-100 gpt-6-2-sol medium",
+    "1.63",
+  ]);
+  assert.deepEqual(pickFor("chatgpt-pro-100 gpt-6-1-terra max"), [
+    "chatgpt-pro-100 gpt-6-2-sol xhigh",
+    "1.48",
+  ]);
+  assert.equal(pickFor("chatgpt-pro-100 gpt-6-2-sol medium"), "unknown");
 });
 
 test("the default setup has no unknown plan that could qualify", () => {

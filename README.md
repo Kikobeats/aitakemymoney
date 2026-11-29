@@ -12,15 +12,16 @@ It then compares the top options by usage and coding accuracy. Speed is shown, b
 
 - **Uncertain:** the pick is on another plan, and its low usage estimate doesn't beat your plan's high estimate.
 - **Rough estimate:** your plan or the pick relies on especially weak usage data.
-- **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. It's listed only if one of its models meets your score and accuracy minimums (or the coding cutoff on `/top`), and there's no bigger plan from the same company that's your plan or has already been compared.
-- **Usage unknown:** your own plan or model has no reliable usage estimate, so the page can't tell if another plan would give you more. It still compares speed and coding accuracy. If the plan's limit is unknown, it doesn't suggest a cheaper plan from the same company.
+- **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. It's listed only if it could become the pick. One of its models must meet your score and accuracy minimums (or the coding cutoff on `/top`) and be able to beat the known options. On `/`, it must also be able to give you at least 10% more usage if yours is known. Its usage must stay below any bigger plan from the same company with a known main estimate, even one over budget. On `/`, smaller plans from your own company aren't listed.
+- **Close call:** the page says to keep your setup, but another plan's high estimate would give you at least 10% more usage than your plan's low estimate. Smaller plans from your own company don't count. If there are several, it shows the one with the most usage on the main estimates.
+- **Usage unknown:** your own plan or model has no reliable usage estimate, so the page can't tell if another plan would give you more. It still compares speed and coding accuracy. If the plan's limit is unknown, it can still compare models on that plan by API cost per task. It suggests the cheapest one that meets your minimums and gives at least 10% more usage. Otherwise, it may show an option on another plan, but not a cheaper one from the same company.
 
 ## Top picks
 
 `/top` summarizes the best options without asking about your plan:
 
 - **Best for your budget:** for each plan price, the option with the most estimated usage among models that are strong at coding. Strong means at least 80% of the top coding accuracy (`STRONG_CODING_PERCENT` in `lib/top.ts`). That cutoff is our choice. With this data, any whole-number cutoff from 77% to 84% gives the same budget picks (`STABLE_CUTOFFS`, checked by a test). `/` uses your own score and accuracy as minimums, while `/top` uses one coding cutoff for everyone and ignores overall score. The 10% minimum and the rule for plans with unknown limits also apply only to `/`, so the two pages can give different answers.
-- **Close call:** an option on another plan could match or beat the pick if its high estimate and the pick's low estimate are right. If there are several, the page names the one with the most usage on the main estimates.
+- **Close call:** an option on another plan could match or beat the pick if its high estimate and the pick's low estimate are right. Smaller plans from the pick's company don't count. If there are several, the page names the one with the most usage on the main estimates.
 - **Best at one thing:** the most accurate model at coding, and the fastest one that's strong at coding. These don't depend on usage, so models on plans with unknown limits can win.
 
 If a top pick changes, update the expected results in `test/top.test.ts` and `e2e/page.spec.ts`.
