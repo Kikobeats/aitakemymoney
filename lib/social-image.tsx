@@ -1,48 +1,67 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ImageResponse } from "next/og";
+import type { ReactNode } from "react";
+import { render } from "takumi-js";
 
-import { SITE_NAME, THEME_COLOR } from "./metadata";
+import { THEME_COLOR } from "./metadata";
 
 export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 };
+export const SOCIAL_IMAGE_TYPE = "image/png";
 
-const CHARACTER_SIZE = { width: 704, height: 396 };
-const CHARACTER = await readFile(join(process.cwd(), "assets/take-my-money.png"), "base64");
+export const COLORS = {
+  background: THEME_COLOR,
+  card: "#0e0f11",
+  border: "#202327",
+  input: "#2a2e34",
+  control: "#181b20",
+  foreground: "#ffffff",
+  soft: "#c4c9d4",
+  muted: "#8b94a7",
+  pick: "#199af5",
+  pickActive: "#0c77c9",
+  halo: "rgb(25 154 245 / 0.2)",
+};
 
-export function createSocialImage(title: string) {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          position: "relative",
-          background: THEME_COLOR,
-          color: "#ffffff",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            padding: "64px 72px",
-            width: "100%",
-          }}
-        >
-          <div style={{ fontSize: 36, color: "#199af5" }}>{SITE_NAME}</div>
-          <div style={{ marginTop: 20, maxWidth: 960, fontSize: 76, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-            {title}
-          </div>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-        <img
-          src={`data:image/png;base64,${CHARACTER}`}
-          {...CHARACTER_SIZE}
-          style={{ position: "absolute", right: 0, bottom: 0, transform: "scaleX(-1)" }}
-        />
-      </div>
+const INTER = {
+  name: "Inter",
+  data: await readFile(
+    join(
+      process.cwd(),
+      "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
     ),
-    SOCIAL_IMAGE_SIZE,
+  ),
+};
+
+const LOGO_STYLES = `
+  .logo-small { width: 28px; height: 28px; }
+  .logo-large { width: 34px; height: 34px; }
+`;
+
+function SocialImage({ children }: { children: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        height: "100%",
+        padding: "56px 56px 0",
+        background: COLORS.background,
+        color: COLORS.foreground,
+        fontFamily: "Inter",
+      }}
+    >
+      {children}
+    </div>
   );
 }
+
+export const renderSocialImage = async (content: ReactNode) => {
+  const png = await render(<SocialImage>{content}</SocialImage>, {
+    ...SOCIAL_IMAGE_SIZE,
+    format: "png",
+    fonts: [INTER],
+    css: LOGO_STYLES,
+  });
+  return new Blob([new Uint8Array(png)], { type: SOCIAL_IMAGE_TYPE });
+};

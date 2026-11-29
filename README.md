@@ -115,7 +115,9 @@ New plans and models appear in the dropdowns automatically. To change the starti
 
 `createMetadata` in `lib/metadata.ts` sets each page's title, description, canonical link and social tags. Shared setups use the homepage as their canonical link. If the site's address changes, update `SITE_URL` in the same file. If the background color changes, update `THEME_COLOR` there and `--background` in `app/globals.css`.
 
-Each page's `opengraph-image.tsx` uses `lib/social-image.tsx` to create its social image during the build. Keep `readFile` outside the function, or the images will be created on request.
+Each page's `opengraph-image.tsx` creates a social image that looks like the site. They use [Takumi](https://takumi.kane.tw/docs/) and share colors, logo sizes and a font from `lib/social-image.tsx`. If the site's colors change, update `COLORS` there too. The homepage image uses the default setup as an example, and the `/top` image shows the current high-end picks.
+
+The images are created once, during the build. Keep `await renderSocialImage` outside the exported function, or they'll be created on request. `next.config.ts` keeps Takumi's native code (`@takumi-rs/core`) out of the bundle. The Inter font comes from `@fontsource-variable/inter`.
 
 ## Text styles
 
