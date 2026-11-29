@@ -710,13 +710,13 @@ test("describes speed, savings, work and accuracy", () => {
     const pick = { plan, model, run: model.runs[0] };
     return describeSwitch(current, { pick, usageRatio: 4.2 });
   };
-  assert.equal(describe(1.5), "It’s 85% faster and does about 4.2x the work.");
-  assert.equal(describe(5.652), "It’s 43% faster and does about 4.2x the work.");
+  assert.equal(describe(1.5), "It takes 85% less time per task and does about 4.2x the work.");
+  assert.equal(describe(5.652), "It takes 43% less time per task and does about 4.2x the work.");
   assert.equal(describe(9.5), "It’s about the same speed and does about 4.2x the work.");
-  assert.equal(describe(9.4), "It’s 6% faster and does about 4.2x the work.");
+  assert.equal(describe(9.4), "It takes 6% less time per task and does about 4.2x the work.");
   assert.equal(
     describe(5, 20),
-    "It’s 50% faster, costs $80 less a month and does about 4.2x the work.",
+    "It takes 50% less time per task, costs $80 less a month and does about 4.2x the work.",
   );
   assert.equal(
     describeAccuracy(mine.runs[0], createModel("a", "OpenAI", { codingAccuracy: 41.4 }).runs[0]),
