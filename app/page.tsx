@@ -59,18 +59,21 @@ function Method() {
       </p>
       <p>
         Wokey measures real accounts: 134 for Claude Pro, 14 for Claude Max, 56 for Claude Ultra, 5
-        for ChatGPT Plus and 14 for ChatGPT Pro ($200). It adjusts Claude to one fixed mix of usage,
-        but not ChatGPT, so it says the dollar figures compare only roughly. Its ChatGPT Pro ($200)
-        figure went from $581 to $736 to $1,095 a week between November 2 and 23. We convert its
-        weekly low figures to months by multiplying by 52 and dividing by 12. BenchLeader has no
+        for ChatGPT Plus and 14 for ChatGPT Pro ($200). It says its dollar figures compare only
+        roughly because each company has its own API prices and model mix. It also adjusts Claude to
+        one fixed mix of usage. Its ChatGPT Pro ($200) figure went from $736 to $1,095 a week between
+        November 16 and 23, which it says is within sampling error. We use $736 for the low estimate.
+        We left out SemiAnalysis&apos;s October 5 figure for that plan because OpenAI later canceled
+        the lower limit. We convert Wokey&apos;s weekly low figures to months by multiplying by 52 and dividing by 12. BenchLeader has no
         lower estimate for either Google AI Ultra plan, so the check can miss uncertainty there.
       </p>
       <p>
         We found no reliable current estimate for ChatGPT Pro ($100) or the Grok plans, so we
         can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
         If your plan&apos;s limit is unknown, we don&apos;t suggest a cheaper plan from the same
-        company. We also don&apos;t list a plan as not compared if it gives less usage than your plan
-        or the pick. Google&apos;s plan prices are rounded.
+        company. We list a plan as not compared only if one of its models has an overall score and
+        coding accuracy at least as high as yours, and it isn&apos;t a cheaper plan from the same
+        company as your plan or the pick. Google&apos;s plan prices are rounded.
       </p>
       <p>
         Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}

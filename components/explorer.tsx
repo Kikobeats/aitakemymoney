@@ -18,8 +18,9 @@ import { PLANS } from "@/lib/plans";
 import {
   MIN_USAGE_GAIN_PERCENT,
   closestRun,
+  comparedSetups,
   modelsInPlan,
-  plansWithoutEstimate,
+  plansNotCompared,
   recommend,
   type Recommendation,
   type Setup,
@@ -100,11 +101,7 @@ function Reason({ current, recommendation }: VerdictProps) {
 
 function Verdict({ current, recommendation }: VerdictProps) {
   const { pick } = recommendation;
-  const notCompared = plansWithoutEstimate(
-    CATALOG,
-    current.plan.price,
-    pick ? [current.plan, pick.plan] : [current.plan],
-  );
+  const notCompared = plansNotCompared(CATALOG, current, pick);
   const warnings = new Set(
     [current.plan, pick?.plan].flatMap((plan) => plan?.usage?.warning ?? []),
   );
@@ -144,6 +141,7 @@ export function Explorer() {
   const model = availableModels.includes(preferredModel) ? preferredModel : availableModels[0];
   const current = { plan, model, run: closestRun(model, preferredEffort) };
   const recommendation = recommend(CATALOG, current);
+  const hasOtherOptions = comparedSetups(CATALOG, current, recommendation.pick).length > 1;
 
   return (
     <>
@@ -162,7 +160,9 @@ export function Explorer() {
           What ${plan.price} a month or less gives you
         </h2>
         <p className="mt-2 mb-8 max-w-2xl text-muted-foreground">
-          The other options match or beat {runLabel(current)} on overall score and coding accuracy.
+          {hasOtherOptions
+            ? `The other options match or beat ${runLabel(current)} on overall score and coding accuracy.`
+            : `No option we can compare matches or beats ${runLabel(current)} on overall score and coding accuracy.`}{" "}
           Tasks/mo is the estimated number of tasks a month if you use your whole limit on one
           model.
         </p>
@@ -173,7 +173,7 @@ export function Explorer() {
         />
         <p className="mt-8 max-w-2xl text-sm text-muted-foreground">
           Accuracy is the FrontierCode 2.0 score, which checks if code changes are good enough to
-          merge. Faster means less time per benchmark task. Usage is a third-party estimate, not a
+          merge. It isn&apos;t the share of changes ready to merge. Faster means less time per benchmark task. Usage is a third-party estimate, not a
           promise from the provider. Accuracy and speed:{" "}
           <a href={SNAPSHOT.url} className="text-foreground underline underline-offset-4">
             Artificial Analysis

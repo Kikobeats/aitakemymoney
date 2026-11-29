@@ -4,7 +4,13 @@ import { test } from "node:test";
 import { CATALOG } from "../lib/catalog.ts";
 import type { Lab, Model, Run } from "../lib/models.ts";
 import type { Plan } from "../lib/plans.ts";
-import { budgetPicks, fastestStrong, mostAccurate, strongAccuracy } from "../lib/top.ts";
+import {
+  STABLE_CUTOFFS,
+  budgetPicks,
+  fastestStrong,
+  mostAccurate,
+  strongAccuracy,
+} from "../lib/top.ts";
 import { allSetups, monthlyTasks, type Setup } from "../lib/value.ts";
 
 const createPlan = (lab: Lab, price: number, values?: [low: number, main: number, high: number]) => {
@@ -92,6 +98,28 @@ test("plans without an estimate are listed, never picked, and can't stand alone"
   assert.deepEqual(budgetPicks({ plans: [unknown], models }), []);
 });
 
+test("plans without an estimate are listed only if a model is strong at coding", () => {
+  const unknown = createPlan("xAI", 100);
+  const known = createPlan("OpenAI", 100, [1, 1, 1]);
+  const listedWithAccuracy = (accuracy: number) => {
+    const models = [createModel("xAI", accuracy), createModel("OpenAI", 50)];
+    return budgetPicks({ plans: [unknown, known], models })[0].notCompared;
+  };
+  assert.deepEqual(listedWithAccuracy(40), [unknown]);
+  assert.deepEqual(listedWithAccuracy(39.99), []);
+});
+
+test("the cutoff range shown on the page is exact", () => {
+  const picksAt = (cutoff: number) =>
+    budgetPicks(CATALOG, cutoff).map(({ pick }) => label(pick));
+  const expected = picksAt(80);
+  for (let cutoff = STABLE_CUTOFFS.from; cutoff <= STABLE_CUTOFFS.to; cutoff++) {
+    assert.deepEqual(picksAt(cutoff), expected, `${cutoff}%`);
+  }
+  assert.notDeepEqual(picksAt(STABLE_CUTOFFS.from - 1), expected);
+  assert.notDeepEqual(picksAt(STABLE_CUTOFFS.to + 1), expected);
+});
+
 test("awards use the cheapest plan that includes the model", () => {
   const catalog = {
     plans: [createPlan("OpenAI", 200), createPlan("OpenAI", 20)],
@@ -115,13 +143,13 @@ test("the snapshot gives the expected top picks", () => {
         100,
         "claude-max claude-opus-5-5 xhigh",
         "chatgpt-plus gpt-6-2-sol medium",
-        ["chatgpt-pro-100", "grok-super"],
+        ["chatgpt-pro-100"],
       ],
       [
         200,
         "chatgpt-pro-200 gpt-6-2-sol medium",
         null,
-        ["grok-super", "grok-ultra"],
+        [],
       ],
     ],
   );

@@ -21,7 +21,7 @@ import {
   isSameSetup,
   modelsInPlan,
   monthlyTasks,
-  plansWithoutEstimate,
+  plansNotCompared,
   recommend,
   type Setup,
 } from "../lib/value.ts";
@@ -176,11 +176,11 @@ test("plan ranges include the wider published estimates", () => {
     const { low, main, high } = PLANS.find(({ id }) => id === planId)!.usage!;
     return [low, main, high].map(({ monthlyApiValue }) => monthlyApiValue);
   };
-  assert.deepEqual(rangeFor("claude-pro"), [680, 707, 1200]);
+  assert.deepEqual(rangeFor("claude-pro"), [680, 707, 1203]);
   assert.deepEqual(rangeFor("claude-max"), [3436, 3657, 7224]);
   assert.deepEqual(rangeFor("claude-ultra"), [6275, 6801, 12426]);
   assert.deepEqual(rangeFor("chatgpt-plus"), [65, 191, 323]);
-  assert.deepEqual(rangeFor("chatgpt-pro-200"), [2897, 4745, 5604]);
+  assert.deepEqual(rangeFor("chatgpt-pro-200"), [3189, 4745, 5604]);
   assert.deepEqual(rangeFor("google-ai-pro"), [17, 204, 346]);
   assert.deepEqual(rangeFor("google-ai-ultra-100"), [1272, 1272, 1728]);
   assert.deepEqual(rangeFor("google-ai-ultra-200"), [4183, 4183, 6910]);
@@ -249,16 +249,35 @@ test("the comparison shows affordable matches, the current setup and the pick on
   }
 });
 
-test("lists unknown plans, except those known to give less than your plan or the pick", () => {
-  const namesFor = (planId: string, pickId: string) => {
-    const find = (id: string) => PLANS.find((plan) => plan.id === id)!;
-    const plan = find(planId);
-    return plansWithoutEstimate(CATALOG, plan.price, [plan, find(pickId)]).map(({ id }) => id);
-  };
-  assert.deepEqual(namesFor("claude-pro", "claude-pro"), []);
-  assert.deepEqual(namesFor("claude-max", "claude-max"), ["chatgpt-pro-100", "grok-super"]);
-  assert.deepEqual(namesFor("claude-ultra", "chatgpt-pro-200"), ["grok-super", "grok-ultra"]);
-  assert.deepEqual(namesFor("grok-ultra", "chatgpt-pro-200"), []);
+test("lists only unknown plans that could become the pick with enough usage", () => {
+  const unlimited = { monthlyApiValue: 1e12, source: SOURCE };
+  const unlimitedUsage = { low: unlimited, main: unlimited, high: unlimited };
+
+  for (const setup of allSetups(CATALOG)) {
+    const { pick } = recommend(CATALOG, setup);
+    const listed = plansNotCompared(CATALOG, setup, pick);
+    const name = setupLabel(setup);
+
+    for (const plan of PLANS.filter((entry) => !entry.usage && entry !== setup.plan)) {
+      const plans = PLANS.map((entry) =>
+        entry === plan ? { ...plan, usage: unlimitedUsage } : entry,
+      );
+      const couldWin = recommend({ plans, models: MODELS }, setup).pick?.plan.id === plan.id;
+      const isSmallerThanPick = pick?.plan.lab === plan.lab && plan.price < pick.plan.price;
+      assert.equal(
+        listed.includes(plan),
+        couldWin && !isSmallerThanPick,
+        `${name}: ${plan.id}`,
+      );
+    }
+  }
+});
+
+test("the default setup has no unknown plan that could qualify", () => {
+  const setup = allSetups(CATALOG).find(
+    (entry) => setupLabel(entry) === "claude-ultra claude-opus-5-5 medium",
+  )!;
+  assert.deepEqual(plansNotCompared(CATALOG, setup, recommend(CATALOG, setup).pick), []);
 });
 
 test("describes speed, savings, usage and accuracy", () => {

@@ -125,7 +125,7 @@ export const EXPECTED_RECOMMENDATIONS = {
   "google-ai-ultra-100 gemini-4-hydrogen medium": ["stay", "google-ai-ultra-100 gemini-4-hydrogen medium"],
   "google-ai-ultra-100 gemini-4-hydrogen high": ["stay", "google-ai-ultra-100 gemini-4-hydrogen high"],
   "google-ai-ultra-100 gemini-4-hydrogen xhigh": ["switch", "claude-max claude-opus-5-5 xhigh"],
-  "google-ai-ultra-200 gemini-4-neon low": ["uncertain", "chatgpt-pro-200 gpt-6-1-terra xhigh"],
+  "google-ai-ultra-200 gemini-4-neon low": ["switch", "chatgpt-pro-200 gpt-6-1-terra xhigh"],
   "google-ai-ultra-200 gemini-4-neon medium": ["switch", "chatgpt-pro-200 gpt-6-2-sol xhigh"],
   "google-ai-ultra-200 gemini-4-neon high": ["uncertain", "chatgpt-pro-200 gpt-6-2-astra high"],
   "google-ai-ultra-200 gemini-4-neon xhigh": ["switch", "chatgpt-pro-200 gpt-6-2-astra xhigh"],

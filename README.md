@@ -12,14 +12,14 @@ It then compares the top options by usage and coding accuracy. Speed is shown, b
 
 - **Uncertain:** the pick is on another plan, and its low usage estimate doesn't beat your plan's high estimate.
 - **Rough estimate:** your plan or the pick relies on especially weak usage data.
-- **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. A plan isn't listed if it gives less usage than your plan or the pick from the same company.
+- **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. It's listed only if one of its models meets your score and accuracy minimums (or the coding cutoff on `/top`), and it isn't a cheaper plan from the same company as your plan or the pick.
 - **Usage unknown:** your own plan or model has no reliable usage estimate, so the page can't tell if another plan would give you more. It still compares speed and coding accuracy. If the plan's limit is unknown, it doesn't suggest a cheaper plan from the same company.
 
 ## Top picks
 
 `/top` summarizes the best options without asking about your plan:
 
-- **Best for your budget:** for each plan price, the option with the most estimated usage among models that are strong at coding. Strong means at least 80% of the top coding accuracy (`STRONG_CODING_PERCENT` in `lib/top.ts`). That cutoff is our choice. With this data, any whole-number cutoff from 77% to 84% gives the same budget picks. Overall score isn't used here, so `/` and `/top` can give different answers.
+- **Best for your budget:** for each plan price, the option with the most estimated usage among models that are strong at coding. Strong means at least 80% of the top coding accuracy (`STRONG_CODING_PERCENT` in `lib/top.ts`). That cutoff is our choice. With this data, any whole-number cutoff from 77% to 84% gives the same budget picks (`STABLE_CUTOFFS`, checked by a test). `/` uses your own score and accuracy as minimums, while `/top` uses one coding cutoff for everyone and ignores overall score. The 10% minimum and the rule for plans with unknown limits also apply only to `/`, so the two pages can give different answers.
 - **Close call:** an option on another plan could match or beat the pick if its high estimate and the pick's low estimate are right. If there are several, the page names the one with the most usage on the main estimates.
 - **Best at one thing:** the most accurate model at coding, and the fastest one that's strong at coding. These don't depend on usage, so models on plans with unknown limits can win.
 
@@ -58,8 +58,8 @@ Providers don't publish limits that can be compared. Third parties estimate what
 monthly tasks = plan's estimated monthly API value / API cost per task
 ```
 
-- **Main estimate:** [Wokey](https://wokey.ai/coding-plan-comparison) for Claude and ChatGPT, because it measures real accounts on both. It adjusts Claude to one fixed mix of usage, but not ChatGPT, so the figures compare only roughly. Google uses [BenchLeader](https://www.benchleader.com/coding-plans)'s Gemini 4 Neon estimates.
-- **Low and high estimates:** used only to mark a result as uncertain or a close call. They include Wokey's middle 50% of accounts and estimates for other models, so they aren't one measured range. Wokey's weekly low figures are multiplied by 52 and divided by 12.
+- **Main estimate:** [Wokey](https://wokey.ai/coding-plan-comparison) for Claude and ChatGPT, because it measures real accounts on both. Wokey says its figures compare only roughly because each company has its own API prices and model mix. It also adjusts Claude to one fixed mix of usage. Google uses [BenchLeader](https://www.benchleader.com/coding-plans)'s Gemini 4 Neon estimates.
+- **Low and high estimates:** used only to mark a result as uncertain or a close call. They include Wokey's middle 50% of accounts, its previous week for ChatGPT Pro ($200), and estimates for other models, so they aren't one measured range. SemiAnalysis's October 5 figure for ChatGPT Pro ($200) is left out because OpenAI later canceled the lower limit. Wokey's weekly low figures are multiplied by 52 and divided by 12.
 - **Fable:** has unknown usage and is never picked for usage. It can use up to half of the weekly limit on Claude Max and Ultra, but Wokey found it uses up its limit faster than its API price suggests.
 - **Plan order:** each company's cheaper plans are treated as giving less usage than its bigger ones, based on the limits or plan descriptions they publish. Grok's order comes from LimitDex.
 
@@ -75,7 +75,7 @@ New plans and models appear in the dropdowns automatically. To change the starti
 
 - Usage is a rough guide. It assumes each model uses up its plan's limit in line with its API price, which may not be true. Estimates for the same plan can differ widely. ChatGPT Plus's range is from $65 to $323, and its main estimate comes from only 5 accounts. Wokey's ChatGPT Pro ($200) figure rose from $581 to $1,095 a week between November 2 and 23.
 - Task cost and speed cover the whole benchmark, not just coding. Only coding accuracy comes from FrontierCode, because coding-only token counts weren't available for every effort level.
-- Coding accuracy is the average FrontierCode 2.0 score. It checks if a change is good enough to merge. It isn't the share of your own tasks a model will get right.
+- Coding accuracy is the average FrontierCode 2.0 score. It checks if a change is good enough to merge. It isn't the share of changes ready to merge, or of your own tasks a model will get right.
 - The match is strict, so an option that's 0.01 points lower on either measure is left out.
 - Some estimates are old or cover former versions of a plan. Neither Google AI Ultra plan has a lower estimate, so the uncertainty check can miss problems there.
 - ChatGPT Pro $100 and the Grok plans have no reliable current estimate, so they're never picked. The Grok plan details come from LimitDex because x.ai blocked the automated check.

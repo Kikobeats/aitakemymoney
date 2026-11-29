@@ -2,22 +2,26 @@ import type { Plan } from "./plans.ts";
 import {
   allSetups,
   monthlyTasks,
-  plansWithoutEstimate,
+  unknownPlansThatCouldWin,
   type Catalog,
   type Setup,
 } from "./value.ts";
 
 export const STRONG_CODING_PERCENT = 80;
+export const STABLE_CUTOFFS = { from: 77, to: 84 };
 
-export const strongAccuracy = ({ models }: Catalog) => {
+export const strongAccuracy = (
+  { models }: Catalog,
+  cutoffPercent = STRONG_CODING_PERCENT,
+) => {
   const best = Math.max(
     ...models.flatMap(({ runs }) => runs.map(({ codingAccuracy }) => codingAccuracy)),
   );
-  return (best * STRONG_CODING_PERCENT) / 100;
+  return (best * cutoffPercent) / 100;
 };
 
-const strongSetups = (catalog: Catalog) => {
-  const minimum = strongAccuracy(catalog);
+const strongSetups = (catalog: Catalog, cutoffPercent?: number) => {
+  const minimum = strongAccuracy(catalog, cutoffPercent);
   return allSetups(catalog).filter(({ run }) => run.codingAccuracy >= minimum);
 };
 
@@ -30,11 +34,12 @@ export type BudgetPick = {
   notCompared: Plan[];
 };
 
-export const budgetPicks = (catalog: Catalog): BudgetPick[] => {
+export const budgetPicks = (catalog: Catalog, cutoffPercent?: number): BudgetPick[] => {
+  const minimum = strongAccuracy(catalog, cutoffPercent);
   const budgets = [...new Set(catalog.plans.map(({ price }) => price))].sort((a, b) => a - b);
 
   return budgets.flatMap((budget) => {
-    const [pick, ...others] = strongSetups(catalog)
+    const [pick, ...others] = strongSetups(catalog, cutoffPercent)
       .filter((setup) => monthlyTasks(setup) !== undefined && setup.plan.price <= budget)
       .sort(compareTasks);
     if (!pick) return [];
@@ -47,7 +52,11 @@ export const budgetPicks = (catalog: Catalog): BudgetPick[] => {
         closeRival: others.find(
           (other) => other.plan !== pick.plan && monthlyTasks(other, "high")! >= pickLow,
         ),
-        notCompared: plansWithoutEstimate(catalog, budget, [pick.plan]),
+        notCompared: unknownPlansThatCouldWin(catalog, {
+          maxPrice: budget,
+          consideredPlans: [pick.plan],
+          qualifies: ({ codingAccuracy }) => codingAccuracy >= minimum,
+        }),
       },
     ];
   });

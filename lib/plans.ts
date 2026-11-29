@@ -50,9 +50,9 @@ const WOKEY_LOWER_QUARTILE = {
   label: "Wokey, bottom of the middle 50% of accounts, November 16 to 23, 2026",
   url: "https://wokey.ai/coding-plan-comparison",
 };
-const SEMIANALYSIS = {
-  label: "SemiAnalysis, GPT-6 Astra only, October 5, 2026, as reported by Wokey",
-  url: "https://wokey.ai/coding-plan-comparison",
+const WOKEY_PREVIOUS_WEEK = {
+  label: "Wokey, November 9 to 16, 2026",
+  url: "https://wokey.ai/codex-usage-limits",
 };
 const benchLeader = (model: string, dataDate: string) => ({
   label: `BenchLeader, ${model}, data from ${dataDate}`,
@@ -81,7 +81,7 @@ export const PLANS: Plan[] = [
     sources: [CLAUDE],
     usage: usage(estimate(707, WOKEY), {
       low: estimate(680, WOKEY_LOWER_QUARTILE),
-      high: estimate(1200, benchLeader("Claude Opus 5.5", "November 7, 2026")),
+      high: estimate(1203, benchLeader("Claude Sonnet 5.5", "September 27, 2026")),
     }),
     excludedModels: ["claude-fable-5-2"],
   },
@@ -148,10 +148,10 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes, size not published",
     sources: [CODEX, CHATGPT_PRO],
     usage: usage(estimate(4745, WOKEY), {
-      low: estimate(2897, SEMIANALYSIS),
+      low: estimate(3189, WOKEY_PREVIOUS_WEEK),
       high: estimate(5604, benchLeader("GPT-6 Astra on a former plan", "September 21, 2026")),
       warning:
-        "The ChatGPT Pro ($200) estimate comes from 14 accounts and rose 49% from the last published figure.",
+        "The ChatGPT Pro ($200) estimate comes from 14 accounts and rose 49% in a week. Wokey says that's within sampling error.",
     }),
   },
   {

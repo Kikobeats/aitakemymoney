@@ -7,6 +7,7 @@ import { CATALOG } from "@/lib/catalog";
 import { formatAccuracy, formatTasks, planLabel, runLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
 import {
+  STABLE_CUTOFFS,
   STRONG_CODING_PERCENT,
   budgetPicks,
   fastestStrong,
@@ -109,8 +110,8 @@ export default function TopPage() {
           estimated usage.
         </p>
         <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">
-          This page doesn&apos;t use overall score. Check my plan does, so its answer may be
-          different.
+          Check my plan looks for options at least as good as your setup. This page uses one
+          coding cutoff for everyone and ignores overall score, so the answers can differ.
         </p>
       </section>
 
@@ -145,9 +146,10 @@ export default function TopPage() {
 
       <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
         Strong at coding means at least {STRONG_CODING_PERCENT}% of the top accuracy, or{" "}
-        {formatAccuracy(strongAccuracy(CATALOG))}. That cutoff is our choice. With this data, any whole-number cutoff
-        from 77% to 84% gives the same budget picks. Accuracy is the
-        FrontierCode 2.0 score, which checks if code changes are good enough to merge. Usage is a
+        {formatAccuracy(strongAccuracy(CATALOG))}. That cutoff is our choice. With this
+        data, any whole-number cutoff from {STABLE_CUTOFFS.from}% to {STABLE_CUTOFFS.to}% gives the
+        same budget picks. Accuracy is the FrontierCode 2.0 score, which checks if code changes are
+        good enough to merge. It isn&apos;t the share of changes ready to merge. Usage is a
         rough third-party estimate of tasks a month if you use your whole limit on one model, not a
         promise from the provider. Fable&apos;s usage is unknown, so it can&apos;t be a budget
         pick. Speed covers the whole benchmark, not just coding. Accuracy and

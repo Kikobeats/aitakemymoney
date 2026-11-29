@@ -37,6 +37,9 @@ const givesLessUsage = (plan: Plan, than: Plan) =>
 
 const byMostTasks = (a: Setup, b: Setup) => (monthlyTasks(b) ?? 0) - (monthlyTasks(a) ?? 0);
 
+const isAtLeastAsGood = (run: Run, current: Run) =>
+  run.score >= current.score && run.codingAccuracy >= current.codingAccuracy;
+
 const affordableMatches = (catalog: Catalog, { plan, run: current }: Setup) =>
   allSetups(catalog)
     .filter(
@@ -44,8 +47,7 @@ const affordableMatches = (catalog: Catalog, { plan, run: current }: Setup) =>
         monthlyTasks(setup) !== undefined &&
         setup.plan.price <= plan.price &&
         (plan.usage || !givesLessUsage(setup.plan, plan)) &&
-        setup.run.score >= current.score &&
-        setup.run.codingAccuracy >= current.codingAccuracy,
+        isAtLeastAsGood(setup.run, current),
     )
     .sort(byMostTasks);
 
@@ -83,10 +85,15 @@ export const comparedSetups = (catalog: Catalog, current: Setup, pick: Setup | u
   return shown.sort(byMostTasks);
 };
 
-export const plansWithoutEstimate = (
-  { plans }: Catalog,
-  maxPrice: number,
-  consideredPlans: Plan[],
+type UnknownPlanOptions = {
+  maxPrice: number;
+  consideredPlans: Plan[];
+  qualifies: (run: Run) => boolean;
+};
+
+export const unknownPlansThatCouldWin = (
+  { plans, models }: Catalog,
+  { maxPrice, consideredPlans, qualifies }: UnknownPlanOptions,
 ) =>
   plans.filter(
     (plan) =>
@@ -94,5 +101,13 @@ export const plansWithoutEstimate = (
       plan.price <= maxPrice &&
       !consideredPlans.some(
         (considered) => plan === considered || givesLessUsage(plan, considered),
-      ),
+      ) &&
+      modelsInPlan(models, plan).some(({ runs }) => runs.some(qualifies)),
   );
+
+export const plansNotCompared = (catalog: Catalog, current: Setup, pick: Setup | undefined) =>
+  unknownPlansThatCouldWin(catalog, {
+    maxPrice: current.plan.price,
+    consideredPlans: pick ? [current.plan, pick.plan] : [current.plan],
+    qualifies: (run) => isAtLeastAsGood(run, current.run),
+  });
