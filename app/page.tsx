@@ -10,9 +10,17 @@ import { Disclosure } from "@/components/disclosure";
 import { DefaultExplorer, Explorer } from "@/components/explorer";
 import { PageShell } from "@/components/page-shell";
 import { Plans, RunsTable, UsageTable } from "@/components/reference-tables";
+import { createMetadata, SITE_NAME } from "@/lib/metadata";
 import { SNAPSHOT } from "@/lib/models";
 import { SETUP_PARAMS } from "@/lib/setup-url";
 import { MIN_TRADE_OFF_QUALITY_PERCENT, MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
+
+export const metadata = createMetadata({
+  title: `Find the best AI plan for your money | ${SITE_NAME}`,
+  description:
+    "Choose your AI coding plan and model to see if there’s a better option for the same price or less. Compare work, coding accuracy and speed.",
+  path: "/",
+});
 
 const HIDE_DEFAULT_FOR_SHARED_LINKS = `
 const params = new URLSearchParams(location.search);

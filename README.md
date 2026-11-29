@@ -111,6 +111,12 @@ New plans and models appear in the dropdowns automatically. To change the starti
 - **Speed:** a gain of up to 5% is "about the same speed".
 - **Prices:** Google's plan prices are rounded.
 
+## Metadata
+
+`createMetadata` in `lib/metadata.ts` sets each page's title, description, canonical link and social tags. Shared setups use the homepage as their canonical link. If the site's address changes, update `SITE_URL` in the same file. If the background color changes, update `THEME_COLOR` there and `--background` in `app/globals.css`.
+
+Each page's `opengraph-image.tsx` uses `lib/social-image.tsx` to create its social image during the build. Keep `readFile` outside the function, or the images will be created on request.
+
 ## Text styles
 
 Use one of these styles from `app/globals.css` for all text. Each one sets the size, line height and weight together. `display` and `title` also set the letter spacing.

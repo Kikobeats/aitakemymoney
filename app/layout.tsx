@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+
+import { SITE_NAME, SITE_URL, THEME_COLOR } from "@/lib/metadata";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,10 +10,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "AI take my money: which model is worth paying for",
-  description:
-    "Choose the AI model you use and see if there’s a better one for your money. Compare scores, cost per task and plan limits.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: "Find the best AI coding plan and model for your money.",
 };
+
+export const viewport: Viewport = { themeColor: THEME_COLOR };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

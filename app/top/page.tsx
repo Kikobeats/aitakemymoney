@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-
 import { Bar } from "@/components/bar";
 import { BrandText } from "@/components/brand-text";
 import { DataSources } from "@/components/data-sources";
@@ -7,6 +5,7 @@ import { LabMark } from "@/components/lab-mark";
 import { PageShell } from "@/components/page-shell";
 import { SourceLink } from "@/components/source-link";
 import { CATALOG } from "@/lib/catalog";
+import { createMetadata, SITE_NAME } from "@/lib/metadata";
 import { LEVELS } from "@/lib/models";
 import {
   describeUnknownPlans,
@@ -29,11 +28,12 @@ import {
 } from "@/lib/top";
 import { monthlyTasks, planMTok, type Setup } from "@/lib/value";
 
-export const metadata: Metadata = {
-  title: "Top AI plans and models for coding",
+export const metadata = createMetadata({
+  title: `Top AI plans and models for coding | ${SITE_NAME}`,
   description:
     "The AI plan and model that can do the most estimated work for $20, $100 and $200 a month, plus the most accurate and fastest models for coding.",
-};
+  path: "/top",
+});
 
 const PICKS = budgetPicks(CATALOG);
 const PICKS_BY_LEVEL = LEVELS.map(({ name }) => {
