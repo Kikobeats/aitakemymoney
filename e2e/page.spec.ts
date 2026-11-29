@@ -19,7 +19,7 @@ const EXAMPLES = [
     plan: "Google AI Pro ($20)",
     model: "Gemini 4 Neon",
     effort: "medium",
-    answer: "Keep Google AI Pro ($20).",
+    answer: "Hold Google AI Pro ($20).",
     text: "Close call:",
   },
   {

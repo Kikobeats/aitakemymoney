@@ -1,15 +1,26 @@
-import { planLabel, runLabel } from "./format.ts";
+import {
+  describeLessTime,
+  formatAccuracy,
+  formatRatio,
+  isClearlyFaster,
+  planLabel,
+  runLabel,
+} from "./format.ts";
 import type { Plan } from "./plans.ts";
-import { givesLessUsage, type Recommendation, type Setup } from "./value.ts";
+import { givesLessUsage, monthlyTasks, type Recommendation, type Setup } from "./value.ts";
 
 type Answer = { headline: string; action: string | undefined };
 
 const PICK_LABELS = {
   stay: "You now, keep this",
+  hold: "You now, hold",
   switch: "Best pick",
   "same-plan": "Best on your plan",
   unknown: "Option to consider",
 };
+
+const isHold = (recommendation: Recommendation) =>
+  recommendation.kind === "stay" && recommendation.tradeOff !== undefined;
 
 const isUncertainSwitch = (recommendation: Recommendation) =>
   recommendation.kind === "switch" && recommendation.isUncertain;
@@ -17,8 +28,42 @@ const isUncertainSwitch = (recommendation: Recommendation) =>
 export const hasNoAlternative = (recommendation: Recommendation) =>
   recommendation.kind === "unknown" && !recommendation.pick && !recommendation.minimum;
 
-export const getPickLabel = (recommendation: Recommendation) =>
-  isUncertainSwitch(recommendation) ? PICK_LABELS.unknown : PICK_LABELS[recommendation.kind];
+export const getPickLabel = (recommendation: Recommendation) => {
+  if (isHold(recommendation)) return PICK_LABELS.hold;
+  return isUncertainSwitch(recommendation)
+    ? PICK_LABELS.unknown
+    : PICK_LABELS[recommendation.kind];
+};
+
+const LIST = new Intl.ListFormat("en", { type: "conjunction" });
+
+const compareAccuracy = (current: Setup, next: Setup) => {
+  const [before, after] = [current, next].map(({ run }) => formatAccuracy(run.codingAccuracy));
+  const direction = next.run.codingAccuracy > current.run.codingAccuracy ? "higher" : "lower";
+  return before === after
+    ? `slightly ${direction} coding accuracy`
+    : `${direction} coding accuracy (${after} instead of ${before})`;
+};
+
+export const describeTradeOff = (current: Setup, next: Setup) => {
+  const [before, after] = [current.run, next.run];
+  const work = formatRatio(monthlyTasks(next)! / monthlyTasks(current)!);
+  const accuracy = compareAccuracy(current, next);
+  const gains = [
+    `does about ${work} the work`,
+    ...(isClearlyFaster(before, after) ? [describeLessTime(before, after)] : []),
+    ...(after.score > before.score ? ["has a higher overall score"] : []),
+    ...(after.codingAccuracy > before.codingAccuracy ? [`has ${accuracy}`] : []),
+  ];
+  const losses = [
+    ...(after.score < before.score ? ["has a lower overall score"] : []),
+    ...(after.codingAccuracy < before.codingAccuracy ? [`has ${accuracy}`] : []),
+    ...(after.minutesPerTask > before.minutesPerTask
+      ? [`is slower (${after.minutesPerTask} instead of ${before.minutesPerTask} minutes per task)`]
+      : []),
+  ];
+  return `${planLabel(next.plan)} with ${runLabel(next)} ${LIST.format(gains)}. But it ${LIST.format(losses)}.`;
+};
 
 const keep = (current: Setup): Answer => ({
   headline: `Keep ${planLabel(current.plan)}.`,
@@ -37,6 +82,12 @@ export const getAnswer = (
   mustWin: Plan[],
 ): Answer => {
   const { kind, pick } = recommendation;
+  if (isHold(recommendation)) {
+    return {
+      headline: `Hold ${planLabel(current.plan)}.`,
+      action: `Stay on ${runLabel(current)} for now.`,
+    };
+  }
   if (kind === "stay" || hasNoAlternative(recommendation)) return keep(current);
   if (kind === "same-plan") {
     return { headline: `Use ${runLabel(pick)} on your plan.`, action: undefined };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { getAnswer, getPickLabel, hasNoAlternative } from "../lib/answer.ts";
+import { describeTradeOff, getAnswer, getPickLabel, hasNoAlternative } from "../lib/answer.ts";
 import { CATALOG } from "../lib/catalog.ts";
 import { formatAccuracy, planLabel, runLabel } from "../lib/format.ts";
 import { modelLevel } from "../lib/models.ts";
@@ -81,6 +81,55 @@ test("a better model on your plan is something to try without switching plans", 
     headline: "Try Gemini 4 Neon at medium.",
     action: "It’s on your plan, so you don’t need to switch plans.",
   });
+});
+
+test("these setups say hold, and every other one that stays says keep", () => {
+  const tradeOffs = RESULTS.flatMap(({ current, recommendation, answer }) => {
+    if (recommendation.kind !== "stay") return [];
+    const verb = recommendation.tradeOff ? "Hold" : "Keep";
+    assert.equal(answer.headline, `${verb} ${planLabel(current.plan)}.`);
+    assert.equal(
+      getPickLabel(recommendation),
+      recommendation.tradeOff ? "You now, hold" : "You now, keep this",
+    );
+    if (!recommendation.tradeOff) return [];
+    assert.equal(answer.action, `Stay on ${runLabel(current)} for now.`);
+    const [from, to] = [current, recommendation.tradeOff].map(
+      (setup) => `${planLabel(setup.plan)} ${runLabel(setup)}`,
+    );
+    return [`${from} -> ${to}`];
+  });
+  assert.deepEqual(tradeOffs.sort(), [
+    "ChatGPT Plus ($20) GPT-6.2 Astra at max -> Claude Pro ($20) Claude Opus 5.5 at max",
+    "Google AI Pro ($20) Gemini 4 Hydrogen at low -> ChatGPT Plus ($20) GPT-6.2 Sol at low",
+    "Google AI Pro ($20) Gemini 4 Neon at medium -> Claude Pro ($20) Claude Opus 5.5 at medium",
+    "Google AI Ultra ($100) Gemini 4 Neon at high -> Claude Max ($100) Claude Opus 5.5 at high",
+    "Google AI Ultra ($100) Gemini 4 Neon at medium -> Claude Max ($100) Claude Opus 5.5 at medium",
+    "Google AI Ultra ($100) Gemini 4 Neon at xhigh -> Claude Max ($100) Claude Opus 5.5 at xhigh",
+    "Google AI Ultra ($200) Gemini 4 Hydrogen at low -> ChatGPT Pro ($200) GPT-6.2 Sol at low",
+    "Google AI Ultra ($200) Gemini 4 Neon at medium -> Claude Ultra ($200) Claude Opus 5.5 at medium",
+  ]);
+});
+
+test("a trade-off says what gets better and what gets worse", () => {
+  const describe = (search: string) => {
+    const current = readSetup(new URLSearchParams(search));
+    const recommendation = recommend(CATALOG, current);
+    assert.ok(recommendation.kind === "stay" && recommendation.tradeOff);
+    return describeTradeOff(current, recommendation.tradeOff);
+  };
+  assert.equal(
+    describe("plan=google-ai-ultra-200&model=gemini-4-neon&effort=medium"),
+    "Claude Ultra ($200) with Claude Opus 5.5 at medium does about 1.5x the work and takes 22% less time per task. But it has a lower overall score and has lower coding accuracy (33% instead of 37%).",
+  );
+  assert.equal(
+    describe("plan=google-ai-ultra-200&model=gemini-4-hydrogen&effort=low"),
+    "ChatGPT Pro ($200) with GPT-6.2 Sol at low does about 1.6x the work, has a higher overall score, and has higher coding accuracy (31% instead of 9%). But it is slower (1.8 instead of 1.5 minutes per task).",
+  );
+  assert.match(
+    describe("plan=google-ai-ultra-100&model=gemini-4-neon&effort=xhigh"),
+    /has slightly lower coding accuracy\.$/,
+  );
 });
 
 test("cards explain small differences that rounded numbers hide", () => {

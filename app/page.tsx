@@ -12,7 +12,7 @@ import { PageShell } from "@/components/page-shell";
 import { Plans, RunsTable, UsageTable } from "@/components/reference-tables";
 import { SNAPSHOT } from "@/lib/models";
 import { SETUP_PARAMS } from "@/lib/setup-url";
-import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
+import { MIN_TRADE_OFF_QUALITY_PERCENT, MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 const HIDE_DEFAULT_FOR_SHARED_LINKS = `
 const params = new URLSearchParams(location.search);
@@ -58,11 +58,17 @@ function HowWeChoose() {
 
       <DetailGroup title="What the labels mean">
         <ul className={DETAIL_LIST}>
+          <Detail title="Hold">
+            no option passes every check, but a model shown on another plan does at least{" "}
+            {MIN_USAGE_GAIN_PERCENT}% more work. It also has a higher score or accuracy, or is
+            clearly faster. Its score and accuracy must be at least{" "}
+            {MIN_TRADE_OFF_QUALITY_PERCENT}% of yours. That limit is our choice.
+          </Detail>
           <Detail title="Uncertain">
             with other usage estimates, the new plan might not do more work than yours.
           </Detail>
           <Detail title="Close call">
-            we say to keep your plan, but with other usage estimates, another plan could do at least{" "}
+            we say to keep or hold your plan, but with other usage estimates, another plan could do at least{" "}
             {MIN_USAGE_GAIN_PERCENT}% more work.
           </Detail>
           <Detail title="Not compared">

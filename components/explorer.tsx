@@ -7,7 +7,7 @@ import takeMyMoney from "@/assets/take-my-money.png";
 import { BrandText } from "@/components/brand-text";
 import { PlanComparison } from "@/components/plan-comparison";
 import { SetupForm } from "@/components/setup-form";
-import { getAnswer, getPickLabel, hasNoAlternative } from "@/lib/answer";
+import { describeTradeOff, getAnswer, getPickLabel, hasNoAlternative } from "@/lib/answer";
 import { CATALOG } from "@/lib/catalog";
 import {
   describeAccuracy,
@@ -94,6 +94,12 @@ function Reason({ current, recommendation }: VerdictProps) {
           less is at least as good, at least as fast and does at least {MIN_USAGE_GAIN_PERCENT}% more work. Your coding accuracy is{" "}
           {formatAccuracy(current.run.codingAccuracy)}.
         </p>
+        {recommendation.tradeOff && (
+          <p>
+            <strong>Trade-off:</strong>{" "}
+            <BrandText>{describeTradeOff(current, recommendation.tradeOff)}</BrandText>
+          </p>
+        )}
         <CloseCall rival={recommendation.closeRival} />
       </>
     );

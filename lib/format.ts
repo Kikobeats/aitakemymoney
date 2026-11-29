@@ -46,12 +46,19 @@ export const describeUnknownPlans = (plans: Plan[], mustWin: Plan[]) => {
 
 export const runLabel = ({ model, run }: Pick<Setup, "model" | "run">) => `${model.name} at ${run.effort}`;
 
-export const describeSpeed = (current: Run, next: Run) => {
-  const percentLessTime = (1 - next.minutesPerTask / current.minutesPerTask) * 100;
-  return percentLessTime <= SAME_SPEED_PERCENT + FLOATING_POINT_TOLERANCE
-    ? "It’s about the same speed"
-    : `It takes ${Math.round(percentLessTime)}% less time per task`;
-};
+const getPercentLessTime = (current: Run, next: Run) =>
+  (1 - next.minutesPerTask / current.minutesPerTask) * 100;
+
+export const isClearlyFaster = (current: Run, next: Run) =>
+  getPercentLessTime(current, next) > SAME_SPEED_PERCENT + FLOATING_POINT_TOLERANCE;
+
+export const describeLessTime = (current: Run, next: Run) =>
+  `takes ${Math.round(getPercentLessTime(current, next))}% less time per task`;
+
+export const describeSpeed = (current: Run, next: Run) =>
+  isClearlyFaster(current, next)
+    ? `It ${describeLessTime(current, next)}`
+    : "It’s about the same speed";
 
 export const describeSwitch = (
   current: Setup,
