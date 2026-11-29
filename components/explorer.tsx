@@ -7,6 +7,7 @@ import takeMyMoney from "@/assets/take-my-money.png";
 import { BrandText } from "@/components/brand-text";
 import { PlanComparison } from "@/components/plan-comparison";
 import { SetupForm } from "@/components/setup-form";
+import { getAnswer, getPickLabel, hasNoAlternative } from "@/lib/answer";
 import { CATALOG } from "@/lib/catalog";
 import {
   describeAccuracy,
@@ -24,6 +25,7 @@ import { DEFAULT_SETUP, readSetup, resolveSetup, writeSetup } from "@/lib/setup-
 import {
   MIN_USAGE_GAIN_PERCENT,
   comparedSetups,
+  findShortfalls,
   monthlyTasks,
   planMTok,
   plansNotCompared,
@@ -33,45 +35,6 @@ import {
 } from "@/lib/value";
 
 type VerdictProps = { current: Setup; recommendation: Recommendation };
-
-const PICK_LABELS = {
-  stay: "You now, keep this",
-  switch: "Best pick",
-  "same-plan": "Best on your plan",
-  unknown: "Option to consider",
-};
-
-const describeOption = (current: Setup, pick: Setup) =>
-  pick.plan === current.plan
-    ? `Consider ${runLabel(pick)} on your plan.`
-    : `If you’re open to switching, look at ${runLabel(pick)} with ${planLabel(pick.plan)}.`;
-
-const getAnswer = (current: Setup, { kind, pick }: Recommendation) => {
-  if (kind === "same-plan") {
-    return { headline: `Use ${runLabel(pick)} on your plan.`, action: undefined };
-  }
-  if (kind === "unknown") {
-    return {
-      headline: current.plan.usage
-        ? `Usage unknown for ${current.model.name}.`
-        : `Usage limit unknown for ${planLabel(current.plan)}.`,
-      action: pick && describeOption(current, pick),
-    };
-  }
-  if (kind === "stay") {
-    return {
-      headline: `Keep ${planLabel(current.plan)}.`,
-      action: `Keep using ${runLabel(current)}.`,
-    };
-  }
-  return {
-    headline:
-      pick.plan === current.plan
-        ? `Keep ${planLabel(current.plan)}.`
-        : `Switch to ${planLabel(pick.plan)}.`,
-    action: `Use ${runLabel(pick)}.`,
-  };
-};
 
 function CloseCall({ rival }: { rival: Setup | undefined }) {
   if (!rival) return null;
@@ -153,8 +116,24 @@ function Reason({ current, recommendation }: VerdictProps) {
     );
   }
 
+  if (hasNoAlternative(recommendation)) {
+    return (
+      <p>
+        <BrandText>
+          {`We found no reliable usage estimate for ${current.plan.usage ? current.model.name : planLabel(current.plan)}. But for the same price or less, no ${modelLevel(current.model).toLowerCase()} model we can compare from another company is at least as good and at least as fast. Your coding accuracy is ${formatAccuracy(current.run.codingAccuracy)}.`}
+        </BrandText>
+      </p>
+    );
+  }
+
   return (
     <>
+      {recommendation.pick && (
+        <p>
+          {describeSpeed(current.run, recommendation.pick.run)}.{" "}
+          {describeAccuracy(current.run, recommendation.pick.run)}
+        </p>
+      )}
       <p>
         <BrandText>
         {recommendation.pick?.plan === current.plan
@@ -162,19 +141,13 @@ function Reason({ current, recommendation }: VerdictProps) {
           : "We can’t tell if another plan would do more work, because we found no reliable estimate for your setup."}
         </BrandText>
       </p>
-      {recommendation.pick && (
-        <p>
-          {describeSpeed(current.run, recommendation.pick.run)}.{" "}
-          {describeAccuracy(current.run, recommendation.pick.run)}
-        </p>
-      )}
     </>
   );
 }
 
 function Verdict({ current, recommendation }: VerdictProps) {
   const { plans: notCompared, mustWin } = plansNotCompared(CATALOG, current);
-  const { headline, action } = getAnswer(current, recommendation);
+  const { headline, action } = getAnswer(current, recommendation, mustWin);
 
   return (
     <div aria-live="polite">
@@ -212,6 +185,7 @@ function SetupExplorer({ current }: { current: Setup }) {
   const recommendation = recommend(CATALOG, current);
   const rows = comparedSetups(CATALOG, current, recommendation.pick);
   const hasOtherOptions = rows.length > 1;
+  const hasShortfalls = rows.some((row) => findShortfalls(row, current).length > 0);
   const hasWorkBars = rows.some((row) => monthlyTasks(row) !== undefined);
   const isCurrentKnown = monthlyTasks(current) !== undefined;
   const level = modelLevel(model).toLowerCase();
@@ -251,7 +225,7 @@ function SetupExplorer({ current }: { current: Setup }) {
         <p>
           <BrandText>
           {hasOtherOptions
-            ? `These are the ${level} models on plans for $${plan.price} a month or less. If one falls short of ${runLabel(current)}, its card says why.`
+            ? `These are the ${level} models on plans for $${plan.price} a month or less.${hasShortfalls ? ` If one falls short of ${runLabel(current)}, its card says why.` : ""}`
             : `We found no other ${level} models on plans for $${plan.price} a month or less.`}
           </BrandText>
         </p>
@@ -267,7 +241,7 @@ function SetupExplorer({ current }: { current: Setup }) {
         <PlanComparison
           current={current}
           pick={recommendation.pick}
-          pickLabel={PICK_LABELS[recommendation.kind]}
+          pickLabel={getPickLabel(recommendation)}
           showRelativeUsage={!plan.usage}
         />
       </section>

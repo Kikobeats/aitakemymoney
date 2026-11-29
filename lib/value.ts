@@ -1,3 +1,4 @@
+import { formatAccuracy } from "./format.ts";
 import { EFFORTS, modelLevel, type Effort, type Model, type Run } from "./models.ts";
 import { MODELS_WITH_UNKNOWN_USAGE, type Plan } from "./plans.ts";
 import { monthlyApiValue, type Usage } from "./usage.ts";
@@ -152,11 +153,28 @@ export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
   };
 };
 
-export const findShortfalls = ({ run }: ModelRun, current: ModelRun) => [
-  ...(run.score < current.run.score ? ["lower overall score"] : []),
-  ...(run.codingAccuracy < current.run.codingAccuracy ? ["lower coding accuracy"] : []),
-  ...(run.minutesPerTask > current.run.minutesPerTask ? ["slower"] : []),
-];
+const describeLowerAccuracy = (run: Run, current: Run) =>
+  formatAccuracy(run.codingAccuracy) === formatAccuracy(current.codingAccuracy)
+    ? "slightly lower coding accuracy"
+    : "lower coding accuracy";
+
+const isSmallGain = (setup: Setup, current: Setup) => {
+  const [tasks, currentTasks] = [monthlyTasks(setup), monthlyTasks(current)];
+  if (tasks === undefined || currentTasks === undefined) return false;
+  return tasks > currentTasks && tasks / currentTasks < MIN_USAGE_RATIO;
+};
+
+export const findShortfalls = (setup: Setup, current: Setup) => {
+  const { run } = setup;
+  return [
+    ...(run.score < current.run.score ? ["lower overall score"] : []),
+    ...(run.codingAccuracy < current.run.codingAccuracy
+      ? [describeLowerAccuracy(run, current.run)]
+      : []),
+    ...(run.minutesPerTask > current.run.minutesPerTask ? ["slower"] : []),
+    ...(isSmallGain(setup, current) ? [`less than ${MIN_USAGE_GAIN_PERCENT}% more work`] : []),
+  ];
+};
 
 const findBestPlan = ({ plans, models }: Catalog, model: Model, { plan: currentPlan }: Setup) => {
   const includesModel = (plan: Plan) => modelsInPlan(models, plan).includes(model);

@@ -33,7 +33,7 @@ const EXAMPLES = [
     plan: "ChatGPT Pro ($100)",
     model: "GPT-6.2 Sol",
     effort: "high",
-    answer: "Usage limit unknown for ChatGPT Pro ($100).",
+    answer: "Keep ChatGPT Pro ($100).",
     text: "These are the mid-range models",
   },
 ];
