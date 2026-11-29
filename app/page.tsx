@@ -7,8 +7,10 @@ import { SourceLink } from "@/components/source-link";
 import { SAME_SPEED_PERCENT, planLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
 import { PLANS } from "@/lib/plans";
-import { REAL_API_PRICING, monthlyApiValue } from "@/lib/usage";
+import { REAL_API_PRICING, findMTok, monthlyApiValue } from "@/lib/usage";
 import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
+
+const formatCount = (value: number) => value.toLocaleString("en-US");
 
 const ESTIMATE_LABEL = { main: "used for the pick", low: "low", high: "high" };
 
@@ -26,15 +28,14 @@ function Method() {
         Providers don&apos;t publish limits we can compare, so every usage number comes from{" "}
         <SourceLink href={REAL_API_PRICING.dataUrl}>points.json</SourceLink> in{" "}
         <SourceLink href={REAL_API_PRICING.url}>{REAL_API_PRICING.label}</SourceLink>, an open
-        dataset by Fei-Craft (MIT license), dated {REAL_API_PRICING.date}. Its sources include
+        dataset from an MIT-licensed project by Fei-Craft, dated {REAL_API_PRICING.date}. Its sources include
         Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
       </p>
       <p>
         We only use results the file marks as samples, not ones it marks as derived. For each plan,
         the main estimate is the newest one rated medium or high confidence. The low and high
         estimates are the lowest and highest dollar values among the main estimate and results that
-        started in September 2026 or later. We leave out Fable and Argon, and models without an API
-        price in the file or on the provider&apos;s price page. The page shows a warning when the
+        started in September 2026 or later. We leave out Fable and Argon. The page shows a warning when the
         main estimate isn&apos;t rated high confidence.
       </p>
       <p>
@@ -47,7 +48,7 @@ function Method() {
       <p>
         Average prices use the dataset&apos;s token mix: 97% cached, 2.5% new input and 0.5% output.
         For Claude, the 2.5% is priced as cache writes. For Gemini, it&apos;s 90% cached, 9.5% new
-        input and 0.5% output. Haiku&apos;s average counts 10% of tokens at its price for longer
+        input and 0.5% output, or 85%, 14.5% and 0.5% for Gemini 3.6 Flash. Haiku&apos;s average counts 10% of tokens at its price for longer
         prompts. Prices that aren&apos;t in the file come from{" "}
         <SourceLink href="https://developers.openai.com/api/docs/pricing">
           OpenAI API pricing
@@ -56,13 +57,16 @@ function Method() {
         <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">
           Google API pricing
         </SourceLink>{" "}
-        (Gemini 3.8 Flash).
+        (Gemini 3.6 Flash and Gemini 3.8 Flash).
       </p>
       <p>
         Usage is unknown for Fable and Gemini 4 Argon, so we don&apos;t pick them for work. In the
         file, both give far fewer tokens than their API prices suggest. On Claude Pro, Fable 5.2
-        gives 782 MTok a month and Opus 5.5 gives 3,046, but Fable&apos;s average price is only about
-        1.5 times as high. On Google AI Pro, Argon gives 85 MTok and Neon gives 691, but
+        gives {formatCount(findMTok("claude_pro::claude-fable-5.2"))} MTok a month and Opus 5.5
+        gives {formatCount(findMTok("claude_pro::claude-opus-5.5"))}, but Fable&apos;s average price is only about
+        1.5 times as high. On Google AI Pro, Argon gives{" "}
+        {formatCount(findMTok("google_ai_pro_us::gemini-4-argon"))} MTok and Neon gives{" "}
+        {formatCount(findMTok("google_ai_pro_us::gemini-4-neon"))}, but
         Argon&apos;s list prices in the file are lower.
       </p>
       <ul className="grid gap-3">

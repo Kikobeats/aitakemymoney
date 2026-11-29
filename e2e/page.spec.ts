@@ -478,7 +478,7 @@ for (const path of ["/", "/top"]) {
       "https://real-api-pricing.vercel.app/data/points.json",
     );
     await expect(sources.getByRole("link", { name: "Artificial Analysis" })).toBeVisible();
-    await expect(sources.getByText("This isn't open data.")).toBeVisible();
+    await expect(sources.getByText("Artificial Analysis data isn't open.")).toBeVisible();
     for (const { label, url } of PLANS.flatMap((plan) => plan.sources)) {
       await expect(sources.getByRole("link", { name: label, exact: true })).toHaveAttribute(
         "href",

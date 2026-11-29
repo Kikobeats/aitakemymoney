@@ -16,8 +16,9 @@ export function DataSources() {
   return (
     <Disclosure title="Where does the data come from?">
       <p className="mb-6 max-w-2xl text-muted-foreground">
-        This page uses saved copies of the data, so it doesn&apos;t update automatically. Only
-        plan usage comes from an open dataset.
+        This page uses saved copies of the data, so it doesn&apos;t update automatically. Plan
+        usage, some token prices and the token mixes come from an open dataset. Artificial Analysis
+        data isn&apos;t open.
       </p>
       <dl className="grid max-w-2xl gap-5 [&_dd]:mt-1 [&_dd]:text-muted-foreground [&_dt]:font-semibold">
         <div>
@@ -33,7 +34,7 @@ export function DataSources() {
           <dt>Coding accuracy, overall score, speed and cost per task</dt>
           <dd>
             <SourceLink href={SNAPSHOT.url}>Artificial Analysis</SourceLink>, checked{" "}
-            {SNAPSHOT.date}. This isn&apos;t open data. Coding accuracy is the FrontierCode 2.0
+            {SNAPSHOT.date}. Coding accuracy is the FrontierCode 2.0
             score. Costs for Gemini 4 Carbon and Argon use the prices that start on December 1,
             2026.
           </dd>

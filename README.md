@@ -26,7 +26,7 @@ It then compares the top options by work, MTok/mo, speed and coding accuracy. MT
 
 If a top pick changes, update the expected results in `test/top.test.ts` and `e2e/page.spec.ts`.
 
-Both pages end with a "Where does the data come from?" section that opens when you select it. Only plan usage comes from an open dataset. Scores, coding accuracy, speed and task costs come from Artificial Analysis, which isn't open data.
+Both pages end with a "Where does the data come from?" section that opens when you select it. Plan usage, some token prices and the token mixes come from an open dataset. Scores, coding accuracy, speed and task costs come from Artificial Analysis, which isn't open data.
 
 Both pages are static. They have no backend, API keys or runtime data fetching.
 
@@ -66,16 +66,16 @@ work      = API value / this model's API cost per task
 Work is shown relative to your setup (or to the best option, if your usage is unknown). On `/top`, it's relative to the cheapest budget's pick.
 
 - **Main estimate:** the newest result that `points.json` marks as a sample and rates medium or high confidence. Derived results don't count, so ChatGPT Pro ($100) stays unknown. The Grok plans stay unknown because no result matches them.
-- **Source:** `pnpm update-usage` copies the rows we need from [points.json](https://real-api-pricing.vercel.app/data/points.json) to `lib/real-api-pricing.ts`, and `lib/usage.ts` calculates the estimates. No usage numbers are entered by hand. The dataset is by Fei-Craft (MIT license), and its sources include Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
-- **Average price per MTok:** uses the dataset's token mix: 97% cached, 2.5% new input and 0.5% output. For Claude, the 2.5% is priced as cache writes. For Gemini, it's 90%, 9.5% and 0.5%. Haiku's average counts 10% of tokens at its price for longer prompts. Prices that aren't in the file come from [OpenAI](https://developers.openai.com/api/docs/pricing) and [Google](https://ai.google.dev/gemini-api/docs/pricing).
-- **Low and high estimates:** used only to mark a result as uncertain or a close call. They're the lowest and highest dollar values among the main estimate and sample results that started in September 2026 or later. Models without an API price in the file or on the provider's price page are left out. The estimates can cover different models and dates, so they aren't one measured range.
+- **Source:** `pnpm update-usage` copies the rows we need from [points.json](https://real-api-pricing.vercel.app/data/points.json) to `lib/real-api-pricing.ts`, and `lib/usage.ts` calculates the estimates. No usage numbers are entered by hand. The dataset is from an MIT-licensed project by Fei-Craft, and its sources include Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
+- **Average price per MTok:** uses the dataset's token mix: 97% cached, 2.5% new input and 0.5% output. For Claude, the 2.5% is priced as cache writes. For Gemini, it's 90%, 9.5% and 0.5%, or 85%, 14.5% and 0.5% for Gemini 3.6 Flash. Haiku's average counts 10% of tokens at its price for longer prompts. Prices that aren't in the file come from [OpenAI](https://developers.openai.com/api/docs/pricing) and [Google](https://ai.google.dev/gemini-api/docs/pricing).
+- **Low and high estimates:** used only to mark a result as uncertain or a close call. They're the lowest and highest dollar values among the main estimate and sample results that started in September 2026 or later. The estimates can cover different models and dates, so they aren't one measured range.
 - **Fable and Gemini 4 Argon:** usage is unknown, so they're never picked for work or used in the estimates. In `points.json`, both give far fewer tokens than their API prices suggest.
 - **Plan order:** each company's cheaper plans are treated as giving less usage than its bigger ones, based on the limits or plan descriptions they publish. Grok's order comes from LimitDex.
 
 ## Update the data
 
 1. **Models:** update `lib/models.ts` from [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Each run needs its overall score, [FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) score, cost and time. If the index version changes, replace every model's numbers, because different versions use different scales. Then update `SNAPSHOT`.
-2. **Plans:** check prices, limits and included models in `lib/plans.ts`. To update usage, run `pnpm update-usage`. If it adds a model, add its average API price to `lib/usage.ts`, or that model is left out. Also check `pricePerMTok` in `lib/models.ts`, the examples and list of plans with only one estimate in `app/page.tsx`, and the sources in `components/data-sources.tsx`.
+2. **Plans:** check prices, limits and included models in `lib/plans.ts`. To update usage, run `pnpm update-usage`. If it adds a model without an average API price in `lib/usage.ts`, the build stops and tells you which one to add. Also check `pricePerMTok` in `lib/models.ts`, the Fable and Argon comparisons and the list of plans with only one estimate in `app/page.tsx`, and the sources in `components/data-sources.tsx`.
 3. Run every check above. The snapshot test fails if any recommendation changes. Check each change, then update `test/expected-recommendations.ts`.
 
 New plans and models appear in the dropdowns automatically. To change the starting setup, edit `DEFAULT_PLAN`, `DEFAULT_MODEL` and `DEFAULT_EFFORT` in `components/explorer.tsx`.

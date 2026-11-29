@@ -268,14 +268,32 @@ test("low and high use rows since September, plus the main estimate", () => {
   assert.deepEqual(rangeFor(tooOld), [100, 100, 100]);
 });
 
-test("Fable, Argon and models without a known price don't affect estimates", () => {
+test("Fable and Argon don't affect estimates", () => {
   const main = createRow();
-  const others = ["claude-fable-5.2", "gemini-4-argon", "unpriced-model"].map((model) =>
+  const others = ["claude-fable-5.2", "gemini-4-argon"].map((model) =>
     createRow({ model, monthly_yi: 99, data_date: "2026-11-30" }),
   );
   const usage = usageFromRows([main, ...others], "plan", "Plan")!;
   assert.deepEqual([usage.low, usage.main, usage.high], [usage.main, usage.main, usage.main]);
   assert.equal(usage.main.monthlyMTok, 1000);
+});
+
+test("a row without a price stops the build instead of being ignored", () => {
+  const unpriced = createRow({ model: "new-model", data_date: "2026-12-01" });
+  assert.throws(() => usageFromRows([createRow(), unpriced], "plan", "Plan"), /new-model/);
+});
+
+test("only medium and high confidence can set the main estimate", () => {
+  const unverified = createRow({ confidence: "unverified", data_date: "2026-12-01" });
+  assert.equal(usageFromRows([unverified], "plan", "Plan"), undefined);
+});
+
+test("month-only dates count from the first day and are shown as a month", () => {
+  const september = createRow({ monthly_yi: 5, data_date: "2026-09" });
+  const october = createRow({ monthly_yi: 10, data_date: "2026-10-01" });
+  const usage = usageFromRows([september, october], "plan", "Plan")!;
+  assert.equal(usage.low.monthlyMTok, 500);
+  assert.match(usage.low.source.label, /, September 2026$/);
 });
 
 test("warnings use only the file's confidence, model and dates", () => {
