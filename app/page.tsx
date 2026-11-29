@@ -89,12 +89,17 @@ function Method() {
       </p>
       <p>
         Low and high estimates are the lowest and highest dollar values from adopted measured
-        results since September 2026, and from separate measurements in the notes for that
-        plan&apos;s measured results. Those measurements count even if a newer one replaced them or
+        results that started in September 2026 or later, and from separate measurements in
+        the notes for that plan&apos;s measured results, used or reported since then. We leave out
+        Fable and Argon. Those measurements count even if a newer one replaced them or
         the dataset didn&apos;t use them in its average. They need a token count. Raw token counts
         only count if the adopted result for that model also uses them, or if converting them
-        changes it by 5% or less. We leave out other calculations of the same measurement, rounding
-        ranges, and values calculated from another plan. The Claude Ultra main estimate is the
+        changes it by 5% or less. We leave out other calculations or parts of the same measurement, rounding
+        ranges, readings the dataset discarded, readings taken under larger temporary limits, values
+        calculated from another plan, and monthly totals based on an assumed number of usage windows
+        a week. Claude Ultra&apos;s high estimate uses 5.5 windows a week, because the dataset ties
+        that number to usage screenshots. They have no dates, so the number may have changed. Weekly
+        readings are multiplied by four. The Claude Ultra main estimate is the
         exception, because the dataset&apos;s adopted result includes one. The estimates cover
         different models and dates, so they&apos;re a rough check, not one measured range. Claude Max
         and Google AI Ultra ($100) have only one estimate, so the check can miss uncertainty there.

@@ -24,7 +24,7 @@ export function DataSources() {
       <DialogTrigger className="cursor-pointer rounded-sm py-1 text-sm underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         Where does the data come from?
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto p-6 text-base sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-6 p-6 text-base sm:max-w-lg">
         <DialogHeader className="pr-8">
           <DialogTitle className="text-xl font-bold">Where the data comes from</DialogTitle>
           <DialogDescription className="text-base">
@@ -32,7 +32,7 @@ export function DataSources() {
             comes from an open dataset.
           </DialogDescription>
         </DialogHeader>
-        <dl className="grid gap-5 [&_dd]:mt-1 [&_dd]:text-muted-foreground [&_dt]:font-semibold">
+        <dl className="-mx-6 grid gap-5 overflow-y-auto px-6 [&_dd]:mt-1 [&_dd]:text-muted-foreground [&_dt]:font-semibold">
           <div>
             <dt>Plan usage</dt>
             <dd>

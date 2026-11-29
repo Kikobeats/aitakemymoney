@@ -484,7 +484,9 @@ for (const path of ["/", "/top"]) {
     const lastLink = dialog.getByRole("link").last();
     await lastLink.scrollIntoViewIfNeeded();
     await expect(lastLink).toBeInViewport();
-    await dialog.getByRole("button", { name: "Close" }).click();
+    const close = dialog.getByRole("button", { name: "Close" });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await close.click();
     await expect(dialog).toHaveCount(0);
 
     await trigger.focus();

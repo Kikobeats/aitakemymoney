@@ -218,183 +218,363 @@
     {
       "row": "claude_pro::claude-opus-5.5",
       "planId": "claude-pro",
+      "date": "2026-09-27",
+      "amountYi": 28.81,
+      "period": "month",
       "monthlyMTok": 2881,
       "pricePerMTok": 0.419,
-      "date": "2026-09-30",
-      "quote": "28.81 亿，与 #52"
+      "quote": "28.81 亿，与 #52",
+      "recalculation": {
+        "usd": 208.25,
+        "percentOfWeek": 69
+      }
     },
     {
       "row": "claude_pro::claude-opus-5.5",
       "planId": "claude-pro",
+      "date": "2026-09-24",
+      "amountYi": 28.98,
+      "period": "month",
       "monthlyMTok": 2898,
       "pricePerMTok": 0.419,
-      "date": "2026-09-25",
-      "quote": "Reddit 段 28.98"
+      "quote": "Reddit 段 28.98",
+      "recalculation": {
+        "usd": 40.48,
+        "percentOfWeek": 13.333
+      }
     },
     {
       "row": "claude_pro::claude-opus-5.5",
       "planId": "claude-pro",
+      "date": "2026-11-07",
+      "amountYi": 29.35,
+      "period": "month",
       "monthlyMTok": 2935,
       "pricePerMTok": 0.419,
-      "date": "2026-11-07",
-      "quote": "本窗单独 29.35亿"
+      "quote": "本窗单独 29.35亿",
+      "recalculation": {
+        "usd": 38.424,
+        "percentOfWeek": 12.5
+      }
     },
     {
       "row": "claude_pro::claude-opus-5.5",
       "planId": "claude-pro",
+      "date": "2026-09-29",
+      "amountYi": 30.65,
+      "period": "month",
       "monthlyMTok": 3065,
       "pricePerMTok": 0.419,
-      "date": "2026-09-29",
-      "quote": "单看 #52 为 30.65"
+      "quote": "单看 #52 为 30.65",
+      "recalculation": {
+        "usd": 587.52,
+        "percentOfWeek": 183
+      }
     },
+    {
+      "row": "claude_max_20x::claude-opus-5",
+      "planId": "claude-ultra",
+      "date": "2026-09-17",
+      "amountYi": 161,
+      "period": "month",
+      "monthlyMTok": 16100,
+      "pricePerMTok": 0.76625,
+      "quote": "周池≈40亿→161亿/月",
+      "periodEvidence": {
+        "file": "note",
+        "quote": "周池≈40亿→161亿/月"
+      }
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5.5",
+      "planId": "claude-ultra",
+      "date": "2026-09-22",
+      "amountYi": 329.81,
+      "period": "month",
+      "monthlyMTok": 32981,
+      "pricePerMTok": 0.419,
+      "quote": "单独 329.81亿",
+      "recalculation": {
+        "usd": 471.1,
+        "percentOfWeek": 13.636
+      }
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-luna",
+      "planId": "chatgpt-plus",
+      "date": "2026-09-26",
+      "amountYi": 44.05,
+      "period": "month",
+      "monthlyMTok": 4405,
+      "pricePerMTok": 0.0147,
+      "quote": "round1 44.05亿留作对照",
+      "periodEvidence": {
+        "file": "chatgpt-gpt6luna-plus-round2-2026-09-28.json",
+        "quote": "44.05 亿/月"
+      }
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-astra",
+      "planId": "chatgpt-plus",
+      "date": "2026-09-20",
+      "amountYi": 1.28,
+      "period": "month",
+      "monthlyMTok": 128,
+      "pricePerMTok": 1.47,
+      "quote": "散布于1.28~3.0亿/月",
+      "periodEvidence": {
+        "file": "note",
+        "quote": "1.28~3.0亿/月"
+      }
+    },
+    {
+      "row": "chatgpt_plus::gpt-6-astra",
+      "planId": "chatgpt-plus",
+      "date": "2026-09-20",
+      "amountYi": 3,
+      "period": "month",
+      "monthlyMTok": 300,
+      "pricePerMTok": 1.47,
+      "quote": "散布于1.28~3.0亿/月",
+      "periodEvidence": {
+        "file": "note",
+        "quote": "1.28~3.0亿/月"
+      }
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "date": "2026-09-30",
+      "amountYi": 8.7,
+      "period": "month",
+      "monthlyMTok": 870,
+      "pricePerMTok": 0.197,
+      "quote": "旧 31pp / 8.70 亿不入权",
+      "recalculation": {
+        "usd": 13.2824,
+        "percentOfWeek": 31
+      }
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "date": "2026-11-09",
+      "amountYi": 3.5,
+      "period": "week",
+      "monthlyMTok": 1400,
+      "pricePerMTok": 0.197,
+      "quote": "7 点下降：3.50 亿",
+      "periodEvidence": {
+        "file": "local-samples-round1-2026-11-09.json",
+        "quote": "只平均两条标准负载周读数：日志 6 点 65%→71% 为 4.08 亿、$73.17；7 点下降为 3.50 亿、$62.71"
+      }
+    },
+    {
+      "row": "chatgpt_plus::gpt-6.1-sol",
+      "planId": "chatgpt-plus",
+      "date": "2026-11-09",
+      "amountYi": 4.08,
+      "period": "week",
+      "monthlyMTok": 1632,
+      "pricePerMTok": 0.197,
+      "quote": "65%→71%：4.08 亿",
+      "periodEvidence": {
+        "file": "local-samples-round1-2026-11-09.json",
+        "quote": "只平均两条标准负载周读数：日志 6 点 65%→71% 为 4.08 亿、$73.17；7 点下降为 3.50 亿、$62.71"
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-10",
+      "amountYi": 84,
+      "period": "month",
+      "monthlyMTok": 8400,
+      "pricePerMTok": 1.47,
+      "quote": "网关21~23亿按裁定不入权",
+      "periodEvidence": {
+        "file": "chatgpt-astra-issue8-round9-2026-09-11.json",
+        "quote": "\"monthlyYi\": \"84~93\""
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-10",
+      "amountYi": 93,
+      "period": "month",
+      "monthlyMTok": 9300,
+      "pricePerMTok": 1.47,
+      "quote": "网关21~23亿按裁定不入权",
+      "periodEvidence": {
+        "file": "chatgpt-astra-issue8-round9-2026-09-11.json",
+        "quote": "\"monthlyYi\": \"84~93\""
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-21",
+      "amountYi": 32,
+      "period": "month",
+      "monthlyMTok": 3200,
+      "pricePerMTok": 1.47,
+      "quote": "维护者自测≈32亿/月",
+      "periodEvidence": {
+        "file": "note",
+        "quote": "维护者自测≈32亿/月"
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-21",
+      "amountYi": 6.8,
+      "period": "week",
+      "monthlyMTok": 2720,
+      "pricePerMTok": 1.47,
+      "quote": "散布6.8~15.6亿/周",
+      "periodEvidence": {
+        "file": "note",
+        "quote": "6.8~15.6亿/周"
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-6-astra",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-21",
+      "amountYi": 15.6,
+      "period": "week",
+      "monthlyMTok": 6240,
+      "pricePerMTok": 1.47,
+      "quote": "散布6.8~15.6亿/周",
+      "periodEvidence": {
+        "file": "note",
+        "quote": "6.8~15.6亿/周"
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-5.6-sol",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-06",
+      "amountYi": 108,
+      "period": "month",
+      "monthlyMTok": 10800,
+      "pricePerMTok": 0.588,
+      "quote": "网关段间 108~154 亿",
+      "periodEvidence": {
+        "file": "chatgpt-pro20x-gateway-measurement-2026-09-06.json",
+        "quote": "139.5 亿/月，段间区间 108–154 亿"
+      }
+    },
+    {
+      "row": "chatgpt_pro_20x::gpt-5.6-sol",
+      "planId": "chatgpt-pro-200",
+      "date": "2026-09-06",
+      "amountYi": 154,
+      "period": "month",
+      "monthlyMTok": 15400,
+      "pricePerMTok": 0.588,
+      "quote": "网关段间 108~154 亿",
+      "periodEvidence": {
+        "file": "chatgpt-pro20x-gateway-measurement-2026-09-06.json",
+        "quote": "139.5 亿/月，段间区间 108–154 亿"
+      }
+    },
+    {
+      "row": "google_ai_ultra_20x_us::gemini-4-neon",
+      "planId": "google-ai-ultra-200",
+      "date": "2026-11-24",
+      "amountYi": 130.9,
+      "period": "month",
+      "monthlyMTok": 13090,
+      "pricePerMTok": 0.495,
+      "quote": "原 36pp 130.90 亿留作对照",
+      "periodEvidence": {
+        "file": "DECISIONS.md",
+        "quote": "Google AI Ultra 20x × Gemini 4 Neon（130.90 亿/月）"
+      }
+    }
+  ],
+  "evidence": "File names are in data/research/ at the source commit, except DECISIONS.md, which is at the root. \"note\" means the row's note in data/adopted.csv. 1 yi = 100 million tokens = 100 MTok, and a month is four weeks.",
+  "leftOutMeasurements": [
     {
       "row": "claude_pro::claude-opus-5",
       "planId": "claude-pro",
-      "monthlyMTok": 2896,
-      "pricePerMTok": 0.76625,
-      "date": "2026-09-22",
       "quote": "两个整周分别 24.60/28.96 亿",
       "leftOutBecause": "raw tokens: converting them changes this model's adopted result by more than 5%"
     },
     {
       "row": "claude_max_20x::claude-opus-5",
       "planId": "claude-ultra",
-      "monthlyMTok": 16100,
-      "pricePerMTok": 0.76625,
-      "date": "2026-09-17",
-      "quote": "周池≈40亿→161亿/月"
+      "quote": "「上周」237亿raw=230%",
+      "leftOutBecause": "measured under a larger temporary limit that ended before September 14"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5",
+      "planId": "claude-ultra",
+      "quote": "低端张力仅余其5窗假设95亿",
+      "leftOutBecause": "monthly total based on an assumed number of windows a week"
     },
     {
       "row": "claude_max_20x::claude-opus-5.5",
       "planId": "claude-ultra",
-      "monthlyMTok": 32981,
-      "pricePerMTok": 0.419,
-      "date": "2026-09-22",
-      "quote": "单独 329.81亿"
-    },
-    {
-      "row": "claude_max_20x::claude-opus-5.5",
-      "planId": "claude-ultra",
-      "monthlyMTok": 30536,
-      "pricePerMTok": 0.419,
-      "date": "2026-09-29",
       "quote": "单独 305.36亿",
       "leftOutBecause": "calculated from Claude Pro with a plan multiplier"
     },
     {
+      "row": "claude_max_20x::claude-opus-5.5",
+      "planId": "claude-ultra",
+      "quote": "得 449.7 亿",
+      "leftOutBecause": "monthly total based on another plan's number of windows a week"
+    },
+    {
+      "row": "claude_max_20x::claude-opus-5.5",
+      "planId": "claude-ultra",
+      "quote": "得 224.9 亿",
+      "leftOutBecause": "monthly total calculated from plan multipliers"
+    },
+    {
       "row": "claude_max_5x::claude-opus-5.5",
       "planId": "claude-max",
-      "monthlyMTok": 17490,
-      "pricePerMTok": 0.419,
-      "date": "2026-10-03",
       "quote": "折 174.9亿留作对照",
       "leftOutBecause": "another calculation of the adopted measurement"
     },
     {
+      "row": "claude_max_5x::claude-opus-5.5",
+      "planId": "claude-max",
+      "quote": "推 20x 约 366.68亿",
+      "leftOutBecause": "calculated from another plan"
+    },
+    {
       "row": "chatgpt_plus::gpt-6-luna",
       "planId": "chatgpt-plus",
-      "monthlyMTok": 4405,
-      "pricePerMTok": 0.0147,
-      "date": "2026-09-26",
-      "quote": "round1 44.05亿留作对照"
-    },
-    {
-      "row": "chatgpt_plus::gpt-6-astra",
-      "planId": "chatgpt-plus",
-      "monthlyMTok": 128,
-      "pricePerMTok": 1.47,
-      "date": "2026-09-20",
-      "quote": "散布于1.28~3.0亿/月"
-    },
-    {
-      "row": "chatgpt_plus::gpt-6-astra",
-      "planId": "chatgpt-plus",
-      "monthlyMTok": 300,
-      "pricePerMTok": 1.47,
-      "date": "2026-09-20",
-      "quote": "散布于1.28~3.0亿/月"
+      "quote": "standard段10.20M",
+      "leftOutBecause": "part of one continuous reading that's already included"
     },
     {
       "row": "chatgpt_plus::gpt-6.1-sol",
       "planId": "chatgpt-plus",
-      "monthlyMTok": 870,
-      "pricePerMTok": 0.197,
-      "date": "2026-09-30",
-      "quote": "旧 31pp / 8.70 亿不入权"
+      "quote": "第三段 60%→50% 每 1% $0.330",
+      "leftOutBecause": "part of one continuous reading that's already included"
     },
     {
       "row": "chatgpt_plus::gpt-6.1-sol",
       "planId": "chatgpt-plus",
-      "monthlyMTok": 1400,
-      "pricePerMTok": 0.197,
-      "date": "2026-11-09",
-      "quote": "7 点下降：3.50 亿"
-    },
-    {
-      "row": "chatgpt_plus::gpt-6.1-sol",
-      "planId": "chatgpt-plus",
-      "monthlyMTok": 1632,
-      "pricePerMTok": 0.197,
-      "date": "2026-11-09",
-      "quote": "65%→71%：4.08 亿"
-    },
-    {
-      "row": "chatgpt_pro_20x::gpt-6-astra",
-      "planId": "chatgpt-pro-200",
-      "monthlyMTok": 2100,
-      "pricePerMTok": 1.47,
-      "date": "2026-09-21",
-      "quote": "网关21~23亿按裁定不入权"
-    },
-    {
-      "row": "chatgpt_pro_20x::gpt-6-astra",
-      "planId": "chatgpt-pro-200",
-      "monthlyMTok": 3200,
-      "pricePerMTok": 1.47,
-      "date": "2026-09-21",
-      "quote": "维护者自测≈32亿/月"
-    },
-    {
-      "row": "chatgpt_pro_20x::gpt-6-astra",
-      "planId": "chatgpt-pro-200",
-      "monthlyMTok": 2720,
-      "pricePerMTok": 1.47,
-      "date": "2026-09-21",
-      "quote": "散布6.8~15.6亿/周"
-    },
-    {
-      "row": "chatgpt_pro_20x::gpt-6-astra",
-      "planId": "chatgpt-pro-200",
-      "monthlyMTok": 6240,
-      "pricePerMTok": 1.47,
-      "date": "2026-09-21",
-      "quote": "散布6.8~15.6亿/周"
+      "quote": "2.151 亿",
+      "leftOutBecause": "the dataset discarded it as an input"
     },
     {
       "row": "google_ai_pro_us::gemini-3.8-flash",
       "planId": "google-ai-pro",
-      "monthlyMTok": 2059,
-      "pricePerMTok": 0.1575,
-      "date": "2026-09-29",
       "quote": "单看 20.59",
       "leftOutBecause": "raw tokens: converting them changes this model's adopted result by more than 5%"
     },
     {
       "row": "google_ai_ultra_5x_us::gemini-4-neon",
       "planId": "google-ai-ultra-100",
-      "monthlyMTok": 4258,
-      "pricePerMTok": 0.495,
-      "date": "2026-11-25",
       "quote": "仅计 Neon 42.58亿",
       "leftOutBecause": "another calculation of the adopted measurement"
-    },
-    {
-      "row": "google_ai_ultra_20x_us::gemini-4-neon",
-      "planId": "google-ai-ultra-200",
-      "monthlyMTok": 13090,
-      "pricePerMTok": 0.495,
-      "date": "2026-11-24",
-      "quote": "原 36pp 130.90 亿留作对照"
     }
   ]
 }

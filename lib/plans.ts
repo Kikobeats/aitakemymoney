@@ -79,7 +79,7 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes",
     sources: [CLAUDE],
     usage: usage(estimate(3046, 0.419, "Claude Opus 5.5, September 22 to November 7, 2026"), {
-      low: estimate(2881, 0.419, "Claude Opus 5.5, one measurement, September 30, 2026"),
+      low: estimate(2881, 0.419, "Claude Opus 5.5, weeks of September 20 and 27, 2026"),
       high: estimate(2589, 0.76625, "Claude Opus 5, September 14 to 22, 2026"),
     }),
     excludedModels: ["claude-fable-5-2"],
@@ -149,10 +149,10 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes, size not published",
     sources: [CODEX, CHATGPT_PRO],
     usage: usage(estimate(3812, 1.47, "GPT-6 Astra, September 7 to 21, 2026"), {
-      low: estimate(2100, 1.47, "GPT-6 Astra, lowest measurement, September 2026"),
-      high: estimate(6240, 1.47, "GPT-6 Astra, highest measurement, September 2026"),
+      low: estimate(2720, 1.47, "GPT-6 Astra, lowest measurement, September 2026"),
+      high: estimate(9300, 1.47, "GPT-6 Astra, highest measurement, September 10, 2026"),
       warning:
-        "The ChatGPT Pro ($200) estimate is for GPT-6 Astra in September, before GPT-6.2. Its measurements differ by up to 3x. Astra may use up the limit faster than its price suggests, so Sol could do more work than shown.",
+        "The ChatGPT Pro ($200) estimate is for GPT-6 Astra in September, before GPT-6.2. Its measurements differ by up to 3.4x. Astra may use up the limit faster than its price suggests, so Sol could do more work than shown.",
     }),
   },
   {

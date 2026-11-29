@@ -234,8 +234,7 @@ test("plan estimates follow the published rule, using the saved dataset extract"
     const range = [
       ...adopted.filter(({ from }) => from >= FIRST_RANGE_DATE),
       ...DATASET.otherMeasurements.filter(
-        (entry) =>
-          entry.planId === id && entry.date >= FIRST_RANGE_DATE && !("leftOutBecause" in entry),
+        (entry) => entry.planId === id && entry.date >= FIRST_RANGE_DATE,
       ),
     ].sort(byValue);
     assert.deepEqual(
@@ -244,6 +243,38 @@ test("plan estimates follow the published rule, using the saved dataset extract"
       id,
     );
     assert.match(usage!.main.source.url, /Fei-Craft\/real-api-pricing\/blob\/cce3f28/, id);
+  }
+});
+
+test("every measurement from a note proves whether it covers a week or a month", () => {
+  const WEEKS_PER_MONTH = 4;
+  const MTOK_PER_YI = 100;
+  const MAX_RECALCULATION_ERROR = 0.001;
+  const IS_WEEKLY = /亿\s*\/周|周读数/;
+  const IS_MONTHLY = /亿\s*\/月|monthlyYi/;
+
+  for (const entry of DATASET.otherMeasurements) {
+    const { row, quote, amountYi, period, monthlyMTok, pricePerMTok } = entry;
+    const name = `${row}: ${quote}`;
+    assert.ok(period === "week" || period === "month", name);
+    const periods = period === "week" ? WEEKS_PER_MONTH : 1;
+    assert.ok(Math.abs(amountYi * MTOK_PER_YI * periods - monthlyMTok) < 0.01, name);
+
+    if (entry.recalculation) {
+      const { usd, percentOfWeek } = entry.recalculation;
+      const weeklyValue = (usd / percentOfWeek) * 100;
+      const recalculated = (weeklyValue * WEEKS_PER_MONTH) / pricePerMTok;
+      assert.ok(Math.abs(recalculated / monthlyMTok - 1) < MAX_RECALCULATION_ERROR, name);
+      continue;
+    }
+
+    const evidence = entry.periodEvidence!.quote;
+    assert.ok(evidence.includes(String(amountYi)), name);
+    assert.equal(IS_WEEKLY.test(evidence), period === "week", name);
+    assert.equal(IS_MONTHLY.test(evidence), period === "month", name);
+  }
+  for (const { row, leftOutBecause } of DATASET.leftOutMeasurements) {
+    assert.ok(leftOutBecause.length > 0, row);
   }
 });
 
