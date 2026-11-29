@@ -82,6 +82,11 @@ const affordableMatches = (catalog: Catalog, current: Setup) => {
     .sort(byMostTasks);
 };
 
+const findOwnPlanAlternative = (matches: Setup[], current: Setup) =>
+  monthlyTasks(current) === undefined
+    ? matches.find(({ plan }) => plan === current.plan)
+    : undefined;
+
 const matchesOnUnknownPlan = (
   { models }: Catalog,
   current: Setup,
@@ -135,7 +140,7 @@ export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
     const isRuledOut = minimum && monthlyTasks(best)! / minimum.tasks <= MIN_USAGE_RATIO;
     return isRuledOut
       ? { kind: "unknown", pick: undefined, minimum }
-      : { kind: "unknown", pick: best };
+      : { kind: "unknown", pick: findOwnPlanAlternative(matches, current) ?? best };
   }
 
   const usageRatio = monthlyTasks(best)! / currentTasks;
@@ -279,7 +284,10 @@ export const plansThatMustWin = (
   });
 
 export const plansNotCompared = (catalog: Catalog, current: Setup) => {
-  const [best] = affordableMatches(catalog, current);
+  const matches = affordableMatches(catalog, current);
+  if (findOwnPlanAlternative(matches, current)) return { plans: [], mustWin: [] };
+
+  const [best] = matches;
   const bestTasks = best ? monthlyTasks(best)! : 0;
   const currentTasks = monthlyTasks(current) ?? findMinimumUsage(catalog, current)?.tasks ?? 0;
   const minTasksToSwitch = currentTasks * MIN_USAGE_RATIO;

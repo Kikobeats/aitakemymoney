@@ -72,6 +72,17 @@ test("a suggested plan is shown with the bigger plan that must do more work", ()
   );
 });
 
+test("a better model on your plan is something to try without switching plans", () => {
+  const current = readSetup(
+    new URLSearchParams("plan=google-ai-pro&model=gemini-4-argon&effort=high"),
+  );
+  const { mustWin } = plansNotCompared(CATALOG, current);
+  assert.deepEqual(getAnswer(current, recommend(CATALOG, current), mustWin), {
+    headline: "Try Gemini 4 Neon at medium.",
+    action: "It’s on your plan, so you don’t need to switch plans.",
+  });
+});
+
 test("cards explain small differences that rounded numbers hide", () => {
   let hiddenAccuracy = 0;
   let smallGains = 0;

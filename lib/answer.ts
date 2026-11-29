@@ -25,8 +25,7 @@ const keep = (current: Setup): Answer => ({
   action: `Keep using ${runLabel(current)}.`,
 });
 
-const describeOption = (current: Setup, pick: Setup, mustWin: Plan[]) => {
-  if (pick.plan === current.plan) return `Consider ${runLabel(pick)} on your plan.`;
+const describeOption = (pick: Setup, mustWin: Plan[]) => {
   const biggerPlan = mustWin.find((plan) => givesLessUsage(pick.plan, plan));
   const moreUsage = biggerPlan ? `, or ${planLabel(biggerPlan)} for more usage` : "";
   return `If you’re open to switching, look at ${runLabel(pick)} with ${planLabel(pick.plan)}${moreUsage}.`;
@@ -42,12 +41,18 @@ export const getAnswer = (
   if (kind === "same-plan") {
     return { headline: `Use ${runLabel(pick)} on your plan.`, action: undefined };
   }
+  if (kind === "unknown" && pick?.plan === current.plan) {
+    return {
+      headline: `Try ${runLabel(pick)}.`,
+      action: "It’s on your plan, so you don’t need to switch plans.",
+    };
+  }
   if (kind === "unknown") {
     return {
       headline: current.plan.usage
         ? `Usage unknown for ${current.model.name}.`
         : `Usage limit unknown for ${planLabel(current.plan)}.`,
-      action: pick && describeOption(current, pick, mustWin),
+      action: pick && describeOption(pick, mustWin),
     };
   }
   if (pick.plan === current.plan) {

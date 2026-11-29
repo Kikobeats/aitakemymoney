@@ -674,6 +674,28 @@ test("when your usage is unknown, options on your plan come before other plans",
   }
 });
 
+test("when a model's usage is unknown, a match on your plan is picked before other plans", () => {
+  let ownPlanPicks = 0;
+  for (const setup of allSetups(CATALOG)) {
+    if (!setup.plan.usage || monthlyTasks(setup) !== undefined) continue;
+    const ownMatches = allSetups(CATALOG)
+      .filter(
+        ({ plan, model, run }) =>
+          plan === setup.plan &&
+          !MODELS_WITH_UNKNOWN_USAGE.has(model.id) &&
+          modelLevel(model) === modelLevel(setup.model) &&
+          run.score >= setup.run.score &&
+          run.codingAccuracy >= setup.run.codingAccuracy &&
+          run.minutesPerTask <= setup.run.minutesPerTask,
+      )
+      .sort((a, b) => a.run.costPerTask - b.run.costPerTask);
+    if (ownMatches.length === 0) continue;
+    ownPlanPicks += 1;
+    assert.deepEqual(recommend(CATALOG, setup).pick, ownMatches[0], setupLabel(setup));
+  }
+  assert.ok(ownPlanPicks > 0);
+});
+
 test("a smaller plan from the same company is never a close call", () => {
   const smaller = createPlan("smaller", "Anthropic", 20, { main: 50, high: 500 });
   const result = recommend({ plans: [myPlan, smaller], models: [mine] }, current);
