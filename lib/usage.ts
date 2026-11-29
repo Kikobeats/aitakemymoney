@@ -96,10 +96,4 @@ export const usageFromRows = (rows: UsageRow[], planKey: string): Usage | undefi
   return { main, low: range[0], high: range.at(-1)! };
 };
 
-export const findMTok = (rowId: string) => {
-  const row = USAGE_ROWS.find(({ id }) => id === rowId);
-  if (!row) throw new Error(`points.json no longer has ${rowId}`);
-  return toMTok(row);
-};
-
 export const usageFor = (planKey: string) => usageFromRows(USAGE_ROWS, planKey);

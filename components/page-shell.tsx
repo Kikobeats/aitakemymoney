@@ -1,32 +1,27 @@
+import { CoinsIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-const PAGES = [
-  { href: "/", label: "Check my plan" },
-  { href: "/top", label: "Top picks" },
-] as const;
+import { MainNav, type PageHref } from "@/components/main-nav";
 
-type PageShellProps = { current: (typeof PAGES)[number]["href"]; children: ReactNode };
+type PageShellProps = { current: PageHref; children: ReactNode };
 
 export function PageShell({ current, children }: PageShellProps) {
   return (
-    <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-14 px-5 py-8 sm:px-8 sm:py-12">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-        <span className="font-bold">AI take my money</span>
-        <nav aria-label="Main" className="flex gap-5">
-          {PAGES.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={href === current ? "page" : undefined}
-              className="py-1 text-muted-foreground underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+    <>
+      <header className="flex min-h-12 flex-wrap items-center gap-x-2 px-3.5 py-2 sm:px-4">
+        <Link
+          href="/"
+          className="flex items-center gap-1.5 text-caption font-semibold whitespace-nowrap text-(--pick) sm:text-subheading"
+        >
+          <CoinsIcon className="size-5" aria-hidden="true" />
+          AI take my money
+        </Link>
+        <MainNav current={current} />
       </header>
-      <main className="grid grid-cols-[minmax(0,1fr)] [&>section]:mb-16">{children}</main>
-    </div>
+      <main className="mx-auto grid max-w-[960px] grid-cols-[minmax(0,1fr)] px-4 pt-6 pb-10 sm:px-6 sm:pt-10 [&>section]:mb-10">
+        {children}
+      </main>
+    </>
   );
 }

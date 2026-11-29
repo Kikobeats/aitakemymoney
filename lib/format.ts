@@ -17,9 +17,9 @@ export const formatAccuracy = (accuracy: number) => `${Math.round(accuracy)}%`;
 export const formatExactAccuracy = (accuracy: number) => `${accuracy.toFixed(2)}%`;
 
 export const formatMTok = (mtok: number) =>
-  `~${new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(mtok)} MTok/mo`;
+  `~${new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(mtok)}\u00a0MTok/mo`;
 
-export const formatMinutes = (minutes: number) => `${minutes} min per task`;
+export const formatMinutes = (minutes: number) => `${minutes}\u00a0min per task`;
 
 const SMALLEST_SHOWN_RATIO = 0.01;
 
@@ -38,7 +38,7 @@ export const describeUnknownPlans = (plans: Plan[], mustWin: Plan[]) => {
   if (mustWin.length === 0) {
     return `${plans.length === 1 ? "It" : "They"} could be better or worse.`;
   }
-  const better = `${listPlans(mustWin)} would do more work than anything we can compare, but we don't know how much.`;
+  const better = `${listPlans(mustWin)} would do more work than anything we can compare, but we don’t know how much.`;
   return uncertain.length > 0
     ? `${better} ${listPlans(uncertain)} could be better or worse.`
     : better;
@@ -49,8 +49,8 @@ export const runLabel = ({ model, run }: Pick<Setup, "model" | "run">) => `${mod
 export const describeSpeed = (current: Run, next: Run) => {
   const percentFaster = (1 - next.minutesPerTask / current.minutesPerTask) * 100;
   return percentFaster <= SAME_SPEED_PERCENT + FLOATING_POINT_TOLERANCE
-    ? "It's about the same speed"
-    : `It's ${Math.round(percentFaster)}% faster`;
+    ? "It’s about the same speed"
+    : `It’s ${Math.round(percentFaster)}% faster`;
 };
 
 export const describeSwitch = (

@@ -7,9 +7,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatExactAccuracy, formatScore, formatTaskCost, usd } from "@/lib/format";
+import {
+  formatExactAccuracy,
+  formatScore,
+  formatTaskCost,
+  planLabel,
+  usd,
+} from "@/lib/format";
 import { MODELS } from "@/lib/models";
 import { PLANS, type Plan } from "@/lib/plans";
+import { monthlyApiValue } from "@/lib/usage";
+
+const ESTIMATES = [
+  ["main", "Main"],
+  ["low", "Low"],
+  ["high", "High"],
+] as const;
+
+const formatCount = (value: number) => Math.round(value).toLocaleString("en-US");
 
 
 function PlanName({ plan }: { plan: Plan }) {
@@ -40,10 +55,10 @@ export function Plans() {
     <>
       <ul className="border-t md:hidden">
         {PLANS.map((plan) => (
-          <li key={plan.id} className="border-b py-4 text-sm">
+          <li key={plan.id} className="border-b py-4 text-caption">
             <div className="flex justify-between">
               <PlanName plan={plan} />
-              <span>${plan.price} per month</span>
+              <span className="tabular-nums">${plan.price} per month</span>
             </div>
             <dl className="mt-3 grid grid-cols-[7rem_1fr] gap-y-1 [&_dt]:text-muted-foreground">
               <dt>Allowance</dt>
@@ -135,6 +150,55 @@ export function RunsTable() {
             <TableCell>{model.released}</TableCell>
           </TableRow>
         ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+export function UsageTable() {
+  return (
+    <Table label="Plan usage estimates">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Plan</TableHead>
+          <TableHead>Estimate</TableHead>
+          <TableHead className="text-right">MTok/mo</TableHead>
+          <TableHead className="text-right">Average API price per MTok</TableHead>
+          <TableHead className="text-right">Monthly value at API prices</TableHead>
+          <TableHead>Source</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="tabular-nums">
+        {PLANS.flatMap((plan) => {
+          const { usage } = plan;
+          if (!usage) return [];
+          return ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
+            ([key, label]) => {
+              const estimate = usage[key];
+              return (
+                <TableRow key={`${plan.id}-${key}`}>
+                  <TableCell>
+                    <span className="flex items-center gap-2">
+                      <LabMark lab={plan.lab} />
+                      {planLabel(plan)}
+                    </span>
+                  </TableCell>
+                  <TableCell>{label}</TableCell>
+                  <TableCell className="text-right">{formatCount(estimate.monthlyMTok)}</TableCell>
+                  <TableCell className="text-right">${estimate.pricePerMTok}</TableCell>
+                  <TableCell className="text-right">
+                    ${formatCount(monthlyApiValue(estimate))}
+                  </TableCell>
+                  <TableCell>
+                    <a href={estimate.source.url} className="underline underline-offset-4">
+                      {estimate.source.label}
+                    </a>
+                  </TableCell>
+                </TableRow>
+              );
+            },
+          );
+        })}
       </TableBody>
     </Table>
   );

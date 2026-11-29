@@ -22,6 +22,17 @@ export type Model = {
   runs: Run[];
 };
 
+export const LEVELS = [
+  { name: "High-end", minInputPrice: 3 },
+  { name: "Mid-range", minInputPrice: 1.5 },
+  { name: "Small", minInputPrice: 0 },
+] as const;
+
+export type Level = (typeof LEVELS)[number]["name"];
+
+export const modelLevel = ({ inputPrice }: Pick<Model, "inputPrice">): Level =>
+  LEVELS.find(({ minInputPrice }) => inputPrice >= minInputPrice)!.name;
+
 export const SNAPSHOT = {
   date: "2026-11-29",
   index: "Artificial Analysis Intelligence Index v5.0.2",

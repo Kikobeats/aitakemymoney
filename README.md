@@ -5,27 +5,39 @@ A small visualization site that answers one question: is there a better AI plan 
 Choose your plan, model and effort level. The page:
 
 1. Looks at plans that cost the same as yours or less.
-2. Keeps options that are at least as fast as yours, with an overall score and coding accuracy at least as high.
+2. Keeps models at the same level as yours. Levels use the API input price per 1M tokens: high-end ($3 or more), mid-range ($1.50 to $2.99) and small (less than $1.50). They're our choice, set in `LEVELS` in `lib/models.ts`. Options must also be at least as fast as yours, with an overall score and coding accuracy at least as high.
 3. Picks the one that can do the most estimated work a month. If nothing does at least 10% more, it tells you to keep your setup. The 10% minimum (`MIN_USAGE_GAIN_PERCENT` in `lib/value.ts`) is our choice.
 
-It then compares the top options by work, MTok/mo, speed and coding accuracy. MTok/mo is millions of tokens a month, including cached ones. It's shown, but doesn't affect the pick, because models use different amounts of tokens per task. Accuracy is rounded on the pages, but picks use the exact values, which are under "See every number".
+It then shows every model at your level that's within your budget. If one falls short of yours, its card says why. Models are compared by work, MTok/mo, speed and coding accuracy. MTok/mo is millions of tokens a month, including cached ones. It's shown, but doesn't affect the pick, because models use different amounts of tokens per task. Accuracy is rounded on the pages, but picks use the exact values, which are under "See every number".
 
 - **Uncertain:** the pick is on another plan, and its low usage estimate doesn't beat your plan's high estimate.
 - **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. If its smaller plans already give enough usage for it to beat everything the page can compare, the page says it would do more work. It's listed only if it could become the pick. One of its models must meet your score, accuracy and speed minimums (or the coding cutoff on `/top`) and be able to beat the known options. On `/`, it must also be able to give you at least 10% more usage if yours is known or has a known minimum. Its usage must stay below any bigger plan from the same company with a known main estimate, even one over budget. It isn't listed if a bigger plan within budget has the same model. On `/`, smaller plans from your own company aren't listed.
 - **Close call:** the page says to keep a plan with a known limit, but another plan's high estimate would give you at least 10% more usage than the low estimate for the suggested model. This includes results that only change the model. The other option must still match or beat your current score, accuracy and speed. Smaller plans from your own company don't count. If there are several, it shows the one with the most usage on the main estimates.
 - **Usage unknown:** your own plan or model has no reliable usage estimate, so the page can't tell if another plan would give you more. It still compares speed and coding accuracy. If the plan's limit is unknown, it can still compare models on that plan by API cost per task. It suggests the cheapest one that meets your minimums and gives at least 10% more usage. Otherwise, it may show an option on another plan, but not a cheaper one from the same company. A plan gives more than its smaller plans, so the page doesn't show an option that can't give at least 10% more usage on the main estimates. It names the smaller plan that sets this minimum and says that other estimates could change the result.
 
+## Share a setup
+
+Your choices are saved in the URL, so you can copy it to share them:
+
+```
+/?plan=claude-ultra&model=claude-opus-5-5&effort=medium
+```
+
+`plan` and `model` use the IDs in `lib/plans.ts` and `lib/models.ts`, so changing an ID changes what old links show. Missing or unknown values use the default setup. If the model isn't on the plan, the page uses the plan's first model. If the model doesn't have that effort level, it uses the closest one. The code is in `lib/setup-url.ts`.
+
+Changes replace the current URL, so Back doesn't step through them. The menu links keep the setup, while the site name resets it. The static HTML contains the default setup. For links with a setup, a small inline script in `app/page.tsx` hides it until the right one loads.
+
 ## Top picks
 
 `/top` summarizes the best options without asking about your plan:
 
-- **Best for your budget:** for each plan price, the option with the most estimated usage among models that are strong at coding. Strong means at least 80% of the top coding accuracy (`STRONG_CODING_PERCENT` in `lib/top.ts`). That cutoff is our choice. With this data, any whole-number cutoff from 77% to 84% gives the same budget picks (`STABLE_CUTOFFS`, checked by a test). `/` uses your own score, accuracy and speed as minimums, while `/top` uses one coding cutoff for everyone. Overall score and speed don't affect its budget picks. The 10% minimum and the rule for plans with unknown limits also apply only to `/`, so the two pages can give different answers.
+- **Best for your budget:** for each model level and plan price, the option with the most estimated usage among models that are strong at coding. Strong means at least 80% of the top coding accuracy (`STRONG_CODING_PERCENT` in `lib/top.ts`). That cutoff is our choice. With this data, any whole-number cutoff from 77% to 84% gives the same budget picks (`STABLE_CUTOFFS`, checked by a test). `/` uses your own score, accuracy and speed as minimums, while `/top` uses one coding cutoff for everyone. Overall score and speed don't affect its budget picks. The 10% minimum and the rule for plans with unknown limits also apply only to `/`, so the two pages can give different answers.
 - **Close call:** an option on another plan could match or beat the pick if its high estimate and the pick's low estimate are right. Smaller plans from the pick's company don't count. If there are several, the page names the one with the most usage on the main estimates.
 - **Best at one thing:** the most accurate model at coding, and the fastest one that's strong at coding. These don't depend on usage, so models on plans with unknown limits can win.
 
 If a top pick changes, update the expected results in `test/top.test.ts` and `e2e/page.spec.ts`.
 
-Both pages end with a "Where does the data come from?" section that opens when you select it. Plan usage, some token prices and the token mixes come from an open dataset. Scores, coding accuracy, speed and task costs come from Artificial Analysis, which isn't open data.
+The main page ends with "How we choose and where the data comes from", and `/top` ends with "Where does the data come from?". Both open when you select them. Plan usage, some token prices and the token mixes come from an open dataset. Scores, coding accuracy, speed and task costs come from Artificial Analysis, which isn't open data.
 
 Both pages are static. They have no backend, API keys or runtime data fetching.
 
@@ -48,7 +60,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-`pnpm test:e2e` tests the production build in Google Chrome, so run `pnpm build` first. It checks every plan, model and effort combination and takes a few minutes.
+`pnpm test:e2e` tests the production build in Google Chrome, so run `pnpm build` first. It checks a few example setups on mobile and desktop, and takes a few seconds. The unit tests cover every plan, model and effort combination.
 
 The unit tests need a Node.js version that runs TypeScript files directly (22.18 or later).
 
@@ -62,7 +74,7 @@ MTok/mo   = API value / this model's average API price per MTok
 work      = API value / this model's API cost per task
 ```
 
-Work is shown relative to your setup (or to the best option, if your usage is unknown). On `/top`, it's relative to the cheapest budget's pick.
+Work is shown relative to your setup (or to the best option, if your usage is unknown). On `/top`, it's relative to the lowest-budget pick at the same level.
 
 - **Main estimate:** the newest result that `points.json` marks as a sample and rates medium or high confidence. Derived results don't count, so ChatGPT Pro ($100) stays unknown. The Grok plans stay unknown because no result matches them.
 - **Source:** `pnpm update-usage` copies the rows we need from [points.json](https://real-api-pricing.vercel.app/data/points.json) to `lib/real-api-pricing.ts`, and `lib/usage.ts` calculates the estimates. No usage numbers are entered by hand. The dataset is from an MIT-licensed project by Fei-Craft, and its sources include Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
@@ -74,7 +86,7 @@ Work is shown relative to your setup (or to the best option, if your usage is un
 ## Update the data
 
 1. **Models:** update `lib/models.ts` from [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Each run needs its overall score, [FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) score, cost and time. If the index version changes, replace every model's numbers, because different versions use different scales. Then update `SNAPSHOT`.
-2. **Plans:** check prices, limits and included models in `lib/plans.ts`. To update usage, run `pnpm update-usage`. If it adds a model without an average API price in `lib/usage.ts`, the build stops and tells you which one to add. Prices don't update automatically, so check every price and token mix in `AVERAGE_API_PRICES` each time, even if no model was added. Also check `pricePerMTok` in `lib/models.ts`, the Fable and Argon comparisons and the list of plans with only one estimate in `app/page.tsx`, and the sources in `components/data-sources.tsx`.
+2. **Plans:** check prices, limits and included models in `lib/plans.ts`. To update usage, run `pnpm update-usage`. If it adds a model without an average API price in `lib/usage.ts`, the build stops and tells you which one to add. Prices don't update automatically, so check every price and token mix in `AVERAGE_API_PRICES` each time, even if no model was added. Also check `pricePerMTok` in `lib/models.ts`, the Fable and Argon comparison under "More data details", and the notes and sources in `components/data-sources.tsx`, including the list of plans with only one estimate.
 3. Run every check above. The snapshot test fails if any recommendation changes. Check each change, then update `test/expected-recommendations.ts`.
 
 New plans and models appear in the dropdowns automatically. To change the starting setup, edit `DEFAULT_PLAN`, `DEFAULT_MODEL` and `DEFAULT_EFFORT` in `components/explorer.tsx`.
@@ -88,3 +100,31 @@ New plans and models appear in the dropdowns automatically. To change the starti
 - Some estimates are old. ChatGPT Pro ($200)'s is for GPT-6 Astra in September, before GPT-6.2. Claude Max, Claude Ultra, ChatGPT Pro ($200) and both Google AI Ultra plans have only one estimate we can use, so the uncertainty check can miss problems there.
 - ChatGPT Pro $100 and the Grok plans listed here have no sample result we can use, so they're never picked. The Grok plan details come from LimitDex because x.ai blocked the automated check.
 - Carbon and Argon's cost per task uses the $20 output price that starts on December 1, 2026, based on the costs and token counts on their Artificial Analysis pages. Until then, Carbon could do more work than shown, which could change some results.
+
+## More data details
+
+- **Models:** we include current Anthropic, Google, OpenAI and xAI models that score at least 35 at their highest measured effort. Claude runs marked "Default Fallback" in the source include its fallback setup.
+- **Haiku:** Claude Haiku 5.5 is listed at its price for prompts up to 100,000 tokens. Longer prompts cost $0.50 / $2.50 per 1M input / output tokens.
+- **Carbon and Argon:** listed at $4 / $20 per 1M input / output tokens, which starts on December 1, 2026. Until then, Google charges $2 / $10.
+- **Fable and Argon:** on Claude Pro, Fable 5.2 gives 782 MTok a month and Opus 5.5 gives 3,046, but Fable's average price is only about 1.5 times as high. On Google AI Pro, Argon gives 85 MTok and Neon gives 691, but Argon's list prices in `points.json` are lower.
+- **Speed:** a gain of up to 5% is "about the same speed".
+- **Prices:** Google's plan prices are rounded.
+
+## Text styles
+
+Use one of these styles from `app/globals.css` for all text. Each one sets the size, line height and weight together. `display` and `title` also set the letter spacing.
+
+| Style | Size / line height / weight | Use it for |
+| --- | --- | --- |
+| `text-display` | 28 to 36px / 1.1 / 600 | The page's main heading |
+| `text-title` | 24px / 1.3 / 600 | Section headings |
+| `text-heading` | 20px / 1.3 / 600 | Group headings and details titles |
+| `text-subheading` | 16px / 1.5 / 600 | The recommended action, card titles and headings inside details |
+| `text-body` | 16px / 1.5 / 400 | Explanations, section intros and regular text (the default) |
+| `text-caption` | 14px / 1.5 / 400 | Controls, menu links, card and table details, short notes and the footnote |
+
+Under a page or section heading, keep the intro text at 16px. Use weight and color, not more sizes, to show what matters most. Only use weights 400 and 600. The components in `components/ui` use `text-sm`, which has the same size and line height as `text-caption`. Don't use `text-caption` there, because `cn` could mistake it for a color.
+
+## Logos
+
+The Claude, Gemini, OpenAI and Grok logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.106.0 (MIT license). They belong to their companies and are only used to show who makes each plan and model. This site isn't affiliated with any of them.

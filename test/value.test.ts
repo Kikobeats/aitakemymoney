@@ -15,15 +15,20 @@ import {
   planLabel,
   runLabel,
 } from "../lib/format.ts";
-import { EFFORTS, MODELS, type Lab, type Model, type Run } from "../lib/models.ts";
+import {
+  EFFORTS,
+  MODELS,
+  modelLevel,
+  type Lab,
+  type Model,
+  type Run,
+} from "../lib/models.ts";
 import { MODELS_WITH_UNKNOWN_USAGE, PLANS, type Plan } from "../lib/plans.ts";
 import { USAGE_ROWS, type UsageRow } from "../lib/real-api-pricing.ts";
-import { findMTok, monthlyApiValue, usageFromRows } from "../lib/usage.ts";
+import { monthlyApiValue, usageFromRows } from "../lib/usage.ts";
 import {
-  MAX_COMPARED_MODELS,
   allSetups,
   closestRun,
-  comparableMatches,
   comparedSetups,
   isSameSetup,
   modelsInPlan,
@@ -122,6 +127,18 @@ test("never picks a slower option, but one at the same speed can win", () => {
     recommendWith(plan, createModel("other", "OpenAI", { minutesPerTask })).kind;
   assert.equal(kindFor(10.01), "stay");
   assert.equal(kindFor(10), "switch");
+});
+
+test("only compares models at the same level", () => {
+  const plan = createPlan("other-plan", "OpenAI", 100, { main: 10_000 });
+  const kindFor = (inputPrice: number) =>
+    recommendWith(plan, { ...createModel("other", "OpenAI"), inputPrice }).kind;
+  assert.deepEqual([0.1, 1.49].map(kindFor), ["switch", "switch"]);
+  assert.deepEqual([1.5, 2.99, 3].map(kindFor), ["stay", "stay", "stay"]);
+  assert.deepEqual(
+    [1.49, 1.5, 2.99, 3].map((inputPrice) => modelLevel({ inputPrice })),
+    ["Small", "Mid-range", "Mid-range", "High-end"],
+  );
 });
 
 test("ranks by work, even when another option gives more MTok", () => {
@@ -255,12 +272,6 @@ test("every saved row has a positive amount and dates we can read", () => {
   }
 });
 
-test("comparison numbers come from the right row, or stop the build if it's gone", () => {
-  assert.equal(findMTok("claude_pro::claude-fable-5.2"), 782);
-  assert.equal(findMTok("google_ai_pro_us::gemini-4-argon"), 85);
-  assert.throws(() => findMTok("claude_pro::missing"), /claude_pro::missing/);
-});
-
 test("the main estimate is the newest row rated medium or high", () => {
   const mainFor = (...rows: UsageRow[]) =>
     usageFromRows(rows, "plan")?.main.monthlyMTok;
@@ -325,7 +336,7 @@ test("MTok matches the dataset for measured models and converts by price for oth
   assert.equal(mtokFor("claude-ultra", "claude-haiku-5-5"), 615913);
   assert.equal(mtokFor("google-ai-ultra-200", "gemini-4-neon"), 14155);
   assert.equal(mtokFor("chatgpt-pro-200", "gpt-6-2-sol"), 28445);
-  assert.equal(formatMTok(28445), "~28,400 MTok/mo");
+  assert.equal(formatMTok(28445), "~28,400\u00a0MTok/mo");
 });
 
 test("shows 1x only for an exact match, and never rounds work down to zero", () => {
@@ -347,6 +358,7 @@ test("every setup follows the published rule, and following a switch leads to st
       (candidate) =>
         monthlyTasks(candidate) !== undefined &&
         candidate.plan.price <= setup.plan.price &&
+        modelLevel(candidate.model) === modelLevel(setup.model) &&
         candidate.run.score >= setup.run.score &&
         candidate.run.codingAccuracy >= setup.run.codingAccuracy &&
         candidate.run.minutesPerTask <= setup.run.minutesPerTask,
@@ -359,8 +371,9 @@ test("every setup follows the published rule, and following a switch leads to st
     if (currentTasks === undefined) {
       const samePlanCosts = setups
         .filter(
-          ({ plan, run }) =>
+          ({ plan, model, run }) =>
             plan === setup.plan &&
+            modelLevel(model) === modelLevel(setup.model) &&
             !plan.usage &&
             !MODELS_WITH_UNKNOWN_USAGE.has(setup.model.id) &&
             run.score >= setup.run.score &&
@@ -399,21 +412,24 @@ test("the snapshot gives the expected recommendation for every setup", () => {
   assert.deepEqual(actual, EXPECTED_RECOMMENDATIONS);
 });
 
-test("the comparison shows affordable matches, the current setup and the pick once each", () => {
+test("the comparison shows every model at your level that's within budget", () => {
   for (const setup of allSetups(CATALOG)) {
     const { pick } = recommend(CATALOG, setup);
     const rows = comparedSetups(CATALOG, setup, pick);
     const name = setupLabel(setup);
+    const expected = allSetups(CATALOG).filter(
+      ({ plan, model }) =>
+        plan.price <= setup.plan.price && modelLevel(model) === modelLevel(setup.model),
+    );
+    assert.deepEqual(
+      new Set(rows.map(({ model }) => model.id)),
+      new Set(expected.map(({ model }) => model.id)),
+      name,
+    );
     assert.equal(new Set(rows.map(setupLabel)).size, rows.length, name);
-    assert.ok(rows.length <= MAX_COMPARED_MODELS + 2, name);
+    assert.ok(rows.every(({ plan }) => plan.price <= setup.plan.price), name);
     assert.ok(rows.some((row) => isSameSetup(row, setup)), name);
     assert.ok(!pick || rows.some((row) => isSameSetup(row, pick)), name);
-    for (const { plan, run } of rows) {
-      assert.ok(plan.price <= setup.plan.price, name);
-      assert.ok(run.score >= setup.run.score, name);
-      assert.ok(run.codingAccuracy >= setup.run.codingAccuracy, name);
-      assert.ok(run.minutesPerTask <= setup.run.minutesPerTask, name);
-    }
   }
 });
 
@@ -518,17 +534,7 @@ test("describes plans that must win separately from plans that could", () => {
   assert.equal(describeUnknownPlans([first, second], []), "They could be better or worse.");
   assert.equal(
     describeUnknownPlans([first, second], [first]),
-    "First ($100) would do more work than anything we can compare, but we don't know how much. Second ($100) could be better or worse.",
-  );
-});
-
-test("Grok plans aren't listed when Grok is slower than your setup", () => {
-  const setup = allSetups(CATALOG).find(
-    (entry) => setupLabel(entry) === "claude-ultra claude-haiku-5-5 low",
-  )!;
-  assert.deepEqual(
-    listedPlans(CATALOG, setup).map(({ id }) => id),
-    [],
+    "First ($100) would do more work than anything we can compare, but we don’t know how much. Second ($100) could be better or worse.",
   );
 });
 
@@ -547,26 +553,6 @@ test("an unknown plan must give more than its smaller plans, so worse options ar
   const possible = resultFor(90);
   assert.ok(possible.kind === "unknown" && possible.minimum === undefined);
   assert.equal(possible.pick?.plan, myPlan);
-});
-
-test("ChatGPT Pro ($100) isn't listed after ChatGPT Pro ($200) has been compared", () => {
-  for (const effort of ["low", "medium", "high", "xhigh"]) {
-    const setup = allSetups(CATALOG).find(
-      (entry) => setupLabel(entry) === `claude-ultra claude-haiku-5-5 ${effort}`,
-    )!;
-    assert.equal(recommend(CATALOG, setup).kind, "stay");
-    const listed = listedPlans(CATALOG, setup).map(({ id }) => id);
-    assert.ok(!listed.includes("chatgpt-pro-100"), effort);
-  }
-});
-
-test("a bigger plan limits an unknown plan even when it's over budget", () => {
-  const listedFor = (label: string) => {
-    const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
-    return listedPlans(CATALOG, setup).map(({ id }) => id);
-  };
-  assert.deepEqual(listedFor("claude-max claude-haiku-5-5 low"), []);
-  assert.ok(listedFor("claude-max claude-opus-5-5 medium").includes("chatgpt-pro-100"));
 });
 
 test("an unknown plan must be able to give at least 10% more usage to be listed", () => {
@@ -679,27 +665,6 @@ test("a smaller unknown plan from your own company isn't listed, even with anoth
   assert.deepEqual(listedPlans(catalog, { ...current, plan: ownPlan }), []);
 });
 
-test("a result with only your own row never has another model that matches or beats it", () => {
-  for (const setup of allSetups(CATALOG)) {
-    const { pick } = recommend(CATALOG, setup);
-    if (comparedSetups(CATALOG, setup, pick).length > 1) continue;
-    const otherModels = comparableMatches(CATALOG, setup).filter(
-      ({ model }) => model !== setup.model,
-    );
-    assert.deepEqual(otherModels.map(setupLabel), [], setupLabel(setup));
-  }
-});
-
-test("models on your own unknown plan count as comparable", () => {
-  const setup = allSetups(CATALOG).find(
-    (entry) => setupLabel(entry) === "chatgpt-pro-100 gpt-6-2-sol high",
-  )!;
-  const matches = comparableMatches(CATALOG, setup).map(setupLabel);
-  assert.ok(matches.includes("chatgpt-pro-100 gpt-6-2-astra medium"));
-  const rows = comparedSetups(CATALOG, setup, recommend(CATALOG, setup).pick).map(setupLabel);
-  assert.ok(rows.includes("chatgpt-pro-100 gpt-6-2-astra medium"));
-});
-
 test("when your usage is unknown, options on your plan come before other plans", () => {
   for (const setup of allSetups(CATALOG)) {
     if (monthlyTasks(setup) !== undefined) continue;
@@ -738,29 +703,6 @@ test("models on a plan with an unknown limit are compared by task cost", () => {
   assert.equal(resultFor(0.5, { codingAccuracy: 39 }).kind, "unknown");
 });
 
-test("ChatGPT Pro ($100) users see better models on their own plan", () => {
-  const pickFor = (label: string) => {
-    const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
-    const result = recommend(CATALOG, setup);
-    return result.kind === "same-plan"
-      ? [setupLabel(result.pick), result.usageRatio.toFixed(2)]
-      : result.kind;
-  };
-  assert.equal(pickFor("chatgpt-pro-100 gpt-6-2-astra low"), "unknown");
-  assert.deepEqual(pickFor("chatgpt-pro-100 gpt-6-1-terra max"), [
-    "chatgpt-pro-100 gpt-6-2-sol xhigh",
-    "1.48",
-  ]);
-  assert.equal(pickFor("chatgpt-pro-100 gpt-6-2-sol medium"), "unknown");
-});
-
-test("the default setup has no unknown plan that could qualify", () => {
-  const setup = allSetups(CATALOG).find(
-    (entry) => setupLabel(entry) === "claude-ultra claude-opus-5-5 medium",
-  )!;
-  assert.deepEqual(listedPlans(CATALOG, setup), []);
-});
-
 test("describes speed, savings, work and accuracy", () => {
   const describe = (minutesPerTask: number, price = 100) => {
     const model = createModel("other", "OpenAI", { minutesPerTask });
@@ -768,13 +710,13 @@ test("describes speed, savings, work and accuracy", () => {
     const pick = { plan, model, run: model.runs[0] };
     return describeSwitch(current, { pick, usageRatio: 4.2 });
   };
-  assert.equal(describe(1.5), "It's 85% faster and does about 4.2x the work.");
-  assert.equal(describe(5.652), "It's 43% faster and does about 4.2x the work.");
-  assert.equal(describe(9.5), "It's about the same speed and does about 4.2x the work.");
-  assert.equal(describe(9.4), "It's 6% faster and does about 4.2x the work.");
+  assert.equal(describe(1.5), "It’s 85% faster and does about 4.2x the work.");
+  assert.equal(describe(5.652), "It’s 43% faster and does about 4.2x the work.");
+  assert.equal(describe(9.5), "It’s about the same speed and does about 4.2x the work.");
+  assert.equal(describe(9.4), "It’s 6% faster and does about 4.2x the work.");
   assert.equal(
     describe(5, 20),
-    "It's 50% faster, costs $80 less a month and does about 4.2x the work.",
+    "It’s 50% faster, costs $80 less a month and does about 4.2x the work.",
   );
   assert.equal(
     describeAccuracy(mine.runs[0], createModel("a", "OpenAI", { codingAccuracy: 41.4 }).runs[0]),

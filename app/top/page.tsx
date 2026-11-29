@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
 import { Bar } from "@/components/bar";
+import { BrandText } from "@/components/brand-text";
 import { DataSources } from "@/components/data-sources";
+import { LabMark } from "@/components/lab-mark";
 import { PageShell } from "@/components/page-shell";
 import { SourceLink } from "@/components/source-link";
 import { CATALOG } from "@/lib/catalog";
+import { LEVELS } from "@/lib/models";
 import {
   describeUnknownPlans,
   formatAccuracy,
@@ -33,27 +36,46 @@ export const metadata: Metadata = {
 };
 
 const PICKS = budgetPicks(CATALOG);
-const MOST_TASKS = Math.max(...PICKS.map(({ pick }) => monthlyTasks(pick)!));
-const BASELINE = PICKS[0];
-const BASELINE_TASKS = monthlyTasks(BASELINE.pick)!;
+const PICKS_BY_LEVEL = LEVELS.map(({ name }) => {
+  const picks = PICKS.filter(({ level }) => level === name);
+  return {
+    name,
+    picks,
+    mostTasks: Math.max(...picks.map(({ pick }) => monthlyTasks(pick)!)),
+    baselineTasks: picks.length > 0 ? monthlyTasks(picks[0].pick)! : 0,
+  };
+}).filter(({ picks }) => picks.length > 0);
 const PICK_COLOR = "bg-(--pick)";
 
-function BudgetResult({ budget, pick, closeRival, notCompared, mustWin }: BudgetPick) {
+type BudgetResultProps = BudgetPick & { mostTasks: number; baselineTasks: number };
+
+function BudgetResult({
+  budget,
+  pick,
+  closeRival,
+  notCompared,
+  mustWin,
+  mostTasks,
+  baselineTasks,
+}: BudgetResultProps) {
   const tasks = monthlyTasks(pick)!;
 
   return (
-    <li data-slot="budget-pick">
-      <p className="text-muted-foreground">Up to ${budget} a month</p>
-      <h3 className="mt-1 text-2xl font-bold tracking-tight">{planLabel(pick.plan)}</h3>
-      <p className="mt-1 text-lg">Use {runLabel(pick)}.</p>
-      <p className="mb-4 text-sm text-muted-foreground">
+    <li data-slot="budget-pick" className="rounded-xl border bg-card p-4">
+      <p className="text-caption text-muted-foreground">Up to ${budget} a month</p>
+      <h4 className="mt-1 flex items-center gap-2.5 text-subheading">
+        <LabMark lab={pick.plan.lab} className="size-5" />
+        {planLabel(pick.plan)}
+      </h4>
+      <p className="mt-1">Use {runLabel(pick)}.</p>
+      <p className="mb-4 text-caption text-muted-foreground tabular-nums">
         {formatMTok(planMTok(pick.plan, pick.model)!)}, {formatMinutes(pick.run.minutesPerTask)}
       </p>
       <div className="grid gap-1.5">
         <Bar
           label="Work"
-          value={formatRatio(tasks / BASELINE_TASKS)}
-          fraction={tasks / MOST_TASKS}
+          value={formatRatio(tasks / baselineTasks)}
+          fraction={tasks / mostTasks}
           color={PICK_COLOR}
           slot="usage-bar"
         />
@@ -65,17 +87,18 @@ function BudgetResult({ budget, pick, closeRival, notCompared, mustWin }: Budget
           slot="accuracy-bar"
         />
       </div>
-      <div className="mt-4 grid max-w-2xl gap-2 text-sm text-pretty">
+      <div className="mt-4 grid gap-2 text-caption">
         {closeRival && (
           <p>
-            <strong>Close call:</strong> with other usage estimates, {planLabel(closeRival.plan)}{" "}
-            with {runLabel(closeRival)} could do the same work or more.
+            <strong>Close call:</strong> with other usage estimates, <BrandText>{planLabel(closeRival.plan)}</BrandText>{" "}
+            with <BrandText>{runLabel(closeRival)}</BrandText> could do the same work or more.
           </p>
         )}
         {notCompared.length > 0 && (
           <p className="text-muted-foreground">
             <strong className="text-foreground">Usage limit unknown:</strong>{" "}
-            {listPlans(notCompared)}. {describeUnknownPlans(notCompared, mustWin)}
+            <BrandText>{listPlans(notCompared)}</BrandText>.{" "}
+            <BrandText>{describeUnknownPlans(notCompared, mustWin)}</BrandText>
           </p>
         )}
         <p className="text-muted-foreground">
@@ -93,11 +116,14 @@ type AwardProps = { title: string; result: string; setup: Setup };
 
 function Award({ title, result, setup }: AwardProps) {
   return (
-    <li data-slot="award">
-      <p className="text-muted-foreground">{title}</p>
-      <h3 className="mt-1 text-2xl font-bold tracking-tight">{runLabel(setup)}</h3>
-      <p className="mt-1 text-lg">{result}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <li data-slot="award" className="rounded-xl border bg-card p-4">
+      <p className="text-caption text-muted-foreground">{title}</p>
+      <h3 className="mt-1 flex items-center gap-2.5 text-subheading">
+        <LabMark lab={setup.plan.lab} className="size-5" />
+        {runLabel(setup)}
+      </h3>
+      <p className="mt-1">{result}</p>
+      <p className="mt-1 text-caption text-muted-foreground">
         Cheapest plan here that includes it: {planLabel(setup.plan)}
       </p>
     </li>
@@ -111,64 +137,78 @@ export default function TopPage() {
   return (
     <PageShell current="/top">
       <section>
-        <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-6xl">
+        <h1 className="text-display text-balance">
           The best AI plans for coding
         </h1>
-        <p className="mt-5 max-w-2xl text-xl text-pretty">
-          For each budget, we pick the model that&apos;s strong at coding and can do the most
-          estimated work.
+        <p className="mt-4 text-(--text-soft)">
+          For each level and budget, we pick the model that’s strong at coding and can do the
+          most estimated work.
         </p>
-        <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           Check my plan looks for options at least as good and as fast as your setup. This page
-          uses one coding cutoff for everyone. Overall score and speed don&apos;t affect the
+          uses one coding cutoff for everyone. Overall score and speed don’t affect the
           budget picks, so the answers can differ.
         </p>
       </section>
 
       <section aria-labelledby="budget-title">
-        <h2 id="budget-title" className="mb-8 text-2xl font-bold tracking-tight">
+        <h2 id="budget-title" className="mb-2 text-title text-balance">
           Best we can compare for your budget
         </h2>
-        <p className="-mt-4 mb-8 max-w-2xl text-muted-foreground">
-          Work compares each pick with the ${BASELINE.budget} one (1x). MTok/mo is millions of
-          tokens a month, including cached ones. Models use different amounts of tokens per task,
-          so more MTok doesn&apos;t always mean more work.
+        <p className="mb-6 text-muted-foreground">
+          We compare models at the same level, based on API price. The levels are our choice. Work
+          compares each pick with the lowest-budget one at its level (1x). MTok/mo is millions of
+          tokens a month, including cached ones. Both are estimates for using your whole limit on
+          one model. Models use different amounts of tokens per task,
+          so more MTok doesn’t always mean more work.
         </p>
-        <ol className="grid gap-12">
-          {PICKS.map((pick) => (
-            <BudgetResult key={pick.budget} {...pick} />
+        <div className="grid gap-6">
+          {PICKS_BY_LEVEL.map(({ name, picks, mostTasks, baselineTasks }) => (
+            <div key={name}>
+              <h3 className="mb-3 text-heading">{name} models</h3>
+              <ol className="grid gap-3">
+                {picks.map((pick) => (
+                  <BudgetResult
+                    key={pick.budget}
+                    {...pick}
+                    mostTasks={mostTasks}
+                    baselineTasks={baselineTasks}
+                  />
+                ))}
+              </ol>
+            </div>
           ))}
-        </ol>
+        </div>
       </section>
 
       <section aria-labelledby="awards-title">
-        <h2 id="awards-title" className="mb-8 text-2xl font-bold tracking-tight">
+        <h2 id="awards-title" className="mb-6 text-title text-balance">
           Best at one thing
         </h2>
-        <ul className="grid gap-10 sm:grid-cols-2">
+        <ul className="grid gap-3">
           <Award
             title="Most accurate at coding"
             result={`${formatAccuracy(accurate.run.codingAccuracy)} coding accuracy`}
             setup={accurate}
           />
           <Award
-            title="Fastest model that's strong at coding"
+            title="Fastest model that’s strong at coding"
             result={`${fastest.run.minutesPerTask} minutes per task`}
             setup={fastest}
           />
         </ul>
       </section>
 
-      <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         Strong at coding means at least {STRONG_CODING_PERCENT}% of the top accuracy, or about{" "}
-        {formatAccuracy(strongAccuracy(CATALOG))}. That cutoff is our choice. With this
+        {formatAccuracy(strongAccuracy(CATALOG))}. That cutoff is our choice, and we use its exact value. With this
         data, any whole-number cutoff from {STABLE_CUTOFFS.from}% to {STABLE_CUTOFFS.to}% gives the
-        same budget picks. Grok 4.7 doesn&apos;t reach the coding cutoff, so its plans
-        aren&apos;t listed. Usage is unknown for Fable and Gemini 4 Argon, so they can&apos;t be
+        same budget picks. Grok 4.7 doesn’t reach the coding cutoff, so its plans
+        aren’t listed. Usage is unknown for Fable and Gemini 4 Argon, so they can’t be
         budget picks. See
-        &quot;See how we choose and our sources&quot; under Check my plan for how usage is estimated.
+        “How we choose and where the data comes from” under Check my plan for how usage is estimated.
       </p>
-      <div className="mt-8">
+      <div className="mt-6">
         <DataSources />
       </div>
     </PageShell>

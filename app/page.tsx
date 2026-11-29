@@ -1,160 +1,75 @@
-import { DataSources } from "@/components/data-sources";
+import { Suspense } from "react";
+
+import {
+  DETAIL_LIST,
+  DataSourcesContent,
+  Detail,
+  DetailGroup,
+} from "@/components/data-sources";
 import { Disclosure } from "@/components/disclosure";
-import { Explorer } from "@/components/explorer";
+import { DefaultExplorer, Explorer } from "@/components/explorer";
 import { PageShell } from "@/components/page-shell";
-import { Plans, RunsTable } from "@/components/reference-tables";
-import { SourceLink } from "@/components/source-link";
-import { SAME_SPEED_PERCENT, planLabel } from "@/lib/format";
+import { Plans, RunsTable, UsageTable } from "@/components/reference-tables";
 import { SNAPSHOT } from "@/lib/models";
-import { PLANS } from "@/lib/plans";
-import { REAL_API_PRICING, findMTok, monthlyApiValue } from "@/lib/usage";
+import { SETUP_PARAMS } from "@/lib/setup-url";
 import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
-const formatCount = (value: number) => value.toLocaleString("en-US");
+const HIDE_DEFAULT_FOR_SHARED_LINKS = `
+const params = new URLSearchParams(location.search);
+if (${JSON.stringify(SETUP_PARAMS)}.some((name) => params.has(name))) {
+  let element = document.currentScript;
+  while ((element = element.previousElementSibling)) element.style.visibility = "hidden";
+}`;
 
-const ESTIMATE_LABEL = { main: "used for the pick", low: "low", high: "high" };
-
-function Method() {
+function DefaultSetup() {
   return (
-    <div className="grid max-w-2xl gap-4 text-muted-foreground">
-      <p>
-        We compare plans that cost the same as yours or less. We look for options with an overall
-        score and coding accuracy at least as high as yours, that take no longer per task. Then we
-        pick the one that can do the most work. If nothing does at least{" "}
-        {MIN_USAGE_GAIN_PERCENT}% more work, you stay. That minimum is our choice. A speed gain of
-        up to {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded, but picks use the exact values. &quot;See every number&quot; shows
-        the exact accuracy.
-      </p>
-      <p>
-        Providers don&apos;t publish limits we can compare, so every usage number comes from{" "}
-        <SourceLink href={REAL_API_PRICING.dataUrl}>points.json</SourceLink> in{" "}
-        <SourceLink href={REAL_API_PRICING.url}>{REAL_API_PRICING.label}</SourceLink>, an open
-        dataset from an MIT-licensed project by Fei-Craft, dated {REAL_API_PRICING.date}. Its sources include
-        Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
-      </p>
-      <p>
-        We only use results the file marks as samples, not ones it marks as derived. For each plan,
-        the main estimate is the newest one rated medium or high confidence. The low and high
-        estimates are the lowest and highest dollar values among the main estimate and results that
-        started in September 2026 or later. We leave out Fable and Argon.
-      </p>
-      <p>
-        We multiply an estimate&apos;s tokens by that model&apos;s average API price per MTok (1
-        million tokens). Dividing by another model&apos;s average price gives its MTok/mo. Dividing
-        by its API cost per task gives its work. This assumes every model uses up the limit in line
-        with its API price, which may not be true. Task cost and speed cover the whole benchmark,
-        not just coding. Treat MTok and work as rough guides.
-      </p>
-      <p>
-        Average prices use the dataset&apos;s token mix: 97% cached, 2.5% new input and 0.5% output.
-        For Claude, the 2.5% is priced as cache writes. For Gemini, it&apos;s 90% cached, 9.5% new
-        input and 0.5% output, or 85%, 14.5% and 0.5% for Gemini 3.6 Flash. Haiku&apos;s average counts 10% of tokens at its price for longer
-        prompts. Prices that aren&apos;t in the file come from{" "}
-        <SourceLink href="https://developers.openai.com/api/docs/pricing">
-          OpenAI API pricing
-        </SourceLink>{" "}
-        (GPT-6 Astra, GPT-6 Sol, GPT-6 Luna, GPT-6.1 Sol and GPT-6.1 Terra) and{" "}
-        <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">
-          Google API pricing
-        </SourceLink>{" "}
-        (Gemini 3.6 Flash and Gemini 3.8 Flash), both checked {SNAPSHOT.date}.
-      </p>
-      <p>
-        Usage is unknown for Fable and Gemini 4 Argon, so we don&apos;t pick them for work. In the
-        file, both give far fewer tokens than their API prices suggest. On Claude Pro, Fable 5.2
-        gives {formatCount(findMTok("claude_pro::claude-fable-5.2"))} MTok a month and Opus 5.5
-        gives {formatCount(findMTok("claude_pro::claude-opus-5.5"))}, but Fable&apos;s average price is only about
-        1.5 times as high. On Google AI Pro, Argon gives{" "}
-        {formatCount(findMTok("google_ai_pro_us::gemini-4-argon"))} MTok and Neon gives{" "}
-        {formatCount(findMTok("google_ai_pro_us::gemini-4-neon"))}, but
-        Argon&apos;s list prices in the file are lower.
-      </p>
-      <ul className="grid gap-3">
-        {PLANS.map(
-          ({ id, usage, ...plan }) =>
-            usage && (
-              <li key={id}>
-                <strong className="text-foreground">{planLabel({ id, ...plan })}</strong>
-                <ul className="mt-1 list-disc pl-5">
-                  {(["main", "low", "high"] as const)
-                    .filter((key) => key === "main" || usage[key] !== usage.main)
-                    .map((key) => (
-                      <li key={key}>
-                        {usage[key].monthlyMTok.toLocaleString("en-US")} MTok x $
-                        {usage[key].pricePerMTok} = $
-                        {Math.round(monthlyApiValue(usage[key])).toLocaleString("en-US")} a month
-                        at API prices ({ESTIMATE_LABEL[key]}):{" "}
-                        <SourceLink href={usage[key].source.url}>
-                          {usage[key].source.label}
-                        </SourceLink>
-                      </li>
-                    ))}
-                </ul>
-              </li>
-            ),
-        )}
-      </ul>
-      <p>
-        If a pick on another plan has a lowest estimate that doesn&apos;t beat your plan&apos;s
-        highest, we call the recommendation uncertain. If we say to keep your plan and its limit is
-        known, it&apos;s a close call when another plan&apos;s highest estimate would do at least{" "}
-        {MIN_USAGE_GAIN_PERCENT}% more work than the lowest estimate for the model we suggest. That
-        option must still match or beat your current score, accuracy and speed. Smaller plans from
-        your own company don&apos;t count. If there are several, we show the one that does the most
-        work on the main estimates.
-      </p>
-      <p>
-        Low and high estimates can cover different models and dates, so they&apos;re a rough check,
-        not one measured range. Claude Max, Claude Ultra, ChatGPT Pro ($200) and both Google AI Ultra
-        plans have only one estimate we can use, so the check can miss uncertainty there. A result
-        without a close call can still be wrong.
-      </p>
-      <p>
-        The file has no sample result for ChatGPT Pro ($100), and no result we can match to the Grok plans we list, so
-        we can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
-        If your plan&apos;s limit is unknown, we first look for the model on your plan with the
-        lowest API cost per task that matches or beats your score, accuracy and speed. We
-        suggest it if it does at least {MIN_USAGE_GAIN_PERCENT}% more work. Otherwise, we may
-        show an option on another plan, but not a cheaper one from the same company. Your plan
-        gives more than its smaller plans, so we don&apos;t show that option if, on the main
-        estimates, it can&apos;t do at least {MIN_USAGE_GAIN_PERCENT}% more work. We list a plan
-        as not compared only if it could become our pick: one of its models must be at least as good
-        and as fast as yours, beat the best option we can compare, and do at least{" "}
-        {MIN_USAGE_GAIN_PERCENT}% more work than your known or minimum amount, if there is one. The
-        plan must give less than any bigger plan from the same company with a known estimate, even
-        one over your budget. If its smaller plans already give enough usage for it to beat
-        everything we can compare, we say it would do more work. We leave it out if a bigger plan within your budget has the same
-        model, or if it&apos;s a smaller plan from your own company. Google&apos;s plan prices are rounded.
-      </p>
-      <p>
-        Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}
-        <SourceLink href={SNAPSHOT.url}>{SNAPSHOT.index}</SourceLink>, checked {SNAPSHOT.date},
-        except where we name another source. We include current Anthropic, Google, OpenAI and xAI
-        models that score at least 35 at their highest measured effort. Claude runs marked
-        &quot;Default Fallback&quot; in the source include its fallback setup.
-      </p>
-      <p>
-        Gemini 4 Carbon and Argon are shown at $4 / $20 per 1M input / output tokens, which starts
-        on December 1, 2026. Until then, Google charges $2 / $10 (
-        <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">
-          Google API pricing
-        </SourceLink>
-        , checked {SNAPSHOT.date}). Their
-        cost per task uses the $20 output price, based on the costs and token counts on the{" "}
-        <SourceLink href="https://artificialanalysis.ai/models/gemini-4-carbon">Carbon</SourceLink>{" "}
-        and{" "}
-        <SourceLink href="https://artificialanalysis.ai/models/gemini-4-argon">Argon</SourceLink>{" "}
-        pages. Until December 1, Carbon could do more work than we show, which could change some
-        results.
-      </p>
-      <p>
-        Claude Haiku 5.5 is shown at its price for prompts up to 100,000 tokens. Longer prompts cost
-        $0.50 / $2.50 (
-        <SourceLink href="https://platform.claude.com/docs/en/about-claude/pricing">
-          Anthropic API pricing
-        </SourceLink>
-        , checked {SNAPSHOT.date}).
-      </p>
+    <>
+      <DefaultExplorer />
+      <script dangerouslySetInnerHTML={{ __html: `{${HIDE_DEFAULT_FOR_SHARED_LINKS}}` }} />
+    </>
+  );
+}
+
+function HowWeChoose() {
+  return (
+    <div className="mb-6 grid max-w-lg gap-6">
+      <DetailGroup title="How we choose">
+        <ol className="grid list-decimal gap-2 pl-5 text-(--text-soft)">
+          <Detail title="Same level">
+            we group models by API input price per 1M tokens: high-end ($3 or more), mid-range
+            ($1.50 to $2.99) and small (less than $1.50). The groups are our choice, and price
+            doesn’t prove quality.
+          </Detail>
+          <Detail title="Your budget">the plan must cost the same as yours or less.</Detail>
+          <Detail title="At least as good">
+            it must match or beat your overall score, coding accuracy and speed. We round some
+            numbers on the page, but compare the exact ones.
+          </Detail>
+          <Detail title="Most work">
+            we pick the option that does the most. If it doesn’t do at least{" "}
+            {MIN_USAGE_GAIN_PERCENT}% more than yours, you stay. That minimum is our choice.
+          </Detail>
+        </ol>
+        <p className="mt-3 text-(--text-soft)">
+          If your plan’s limit is unknown, we first compare the models on your plan by API cost
+          per task.
+        </p>
+      </DetailGroup>
+
+      <DetailGroup title="What the labels mean">
+        <ul className={DETAIL_LIST}>
+          <Detail title="Uncertain">
+            with other usage estimates, the new plan might not do more work than yours.
+          </Detail>
+          <Detail title="Close call">
+            we say to keep your plan, but with other usage estimates, another plan could do at least{" "}
+            {MIN_USAGE_GAIN_PERCENT}% more work.
+          </Detail>
+          <Detail title="Not compared">
+            we have no usage estimate for this plan, but it could be the best option.
+          </Detail>
+        </ul>
+      </DetailGroup>
     </div>
   );
 }
@@ -162,22 +77,27 @@ function Method() {
 export default function Home() {
   return (
     <PageShell current="/">
-      <Explorer />
+      <Suspense fallback={<DefaultSetup />}>
+        <Explorer />
+      </Suspense>
       <Disclosure title="Check subscription limits">
-        <p className="mb-6 max-w-2xl text-muted-foreground">
-          Where published, allowances are multiples of that company&apos;s own cheaper plan. Those
-          base plans aren&apos;t comparable, so compare limits within a company only. Plans checked
+        <p className="mb-6 max-w-lg text-muted-foreground">
+          Where published, allowances are multiples of that company’s own cheaper plan. Those
+          base plans aren’t comparable, so compare limits within a company only. Plans checked
           on {SNAPSHOT.date}.
         </p>
         <Plans />
       </Disclosure>
-      <Disclosure title="See how we choose and our sources">
-        <Method />
-      </Disclosure>
       <Disclosure title="See every number">
+        <h3 className="mb-3 text-subheading">Models</h3>
         <RunsTable />
+        <h3 className="mt-6 mb-3 text-subheading">Plan usage estimates</h3>
+        <UsageTable />
       </Disclosure>
-      <DataSources />
+      <Disclosure title="How we choose and where the data comes from">
+        <HowWeChoose />
+        <DataSourcesContent />
+      </Disclosure>
     </PageShell>
   );
 }
