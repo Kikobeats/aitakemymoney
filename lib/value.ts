@@ -1,5 +1,10 @@
 import { EFFORTS, type Effort, type Model, type Run } from "./models.ts";
-import { MODELS_WITH_UNKNOWN_USAGE, type Plan, type Usage } from "./plans.ts";
+import {
+  MODELS_WITH_UNKNOWN_USAGE,
+  monthlyApiValue,
+  type Plan,
+  type Usage,
+} from "./plans.ts";
 
 export type Setup = { plan: Plan; model: Model; run: Run };
 
@@ -31,8 +36,13 @@ export const monthlyTasks = (
   estimate: Exclude<keyof Usage, "warning"> = "main",
 ) => {
   if (!plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
-  return plan.usage[estimate].monthlyApiValue / run.costPerTask;
+  return monthlyApiValue(plan.usage[estimate]) / run.costPerTask;
 };
+
+export const planMTok = ({ usage }: Plan, model: Model) =>
+  usage && !MODELS_WITH_UNKNOWN_USAGE.has(model.id)
+    ? monthlyApiValue(usage.main) / model.pricePerMTok
+    : undefined;
 
 export const givesLessUsage = (plan: Plan, than: Plan) =>
   plan.lab === than.lab && plan.price < than.price;
@@ -49,14 +59,16 @@ const findMinimumUsage = (
   return plans
     .flatMap((smaller) =>
       smaller.usage && givesLessUsage(smaller, plan)
-        ? [{ plan: smaller, tasks: smaller.usage.main.monthlyApiValue / run.costPerTask }]
+        ? [{ plan: smaller, tasks: monthlyApiValue(smaller.usage.main) / run.costPerTask }]
         : [],
     )
     .sort((a, b) => b.tasks - a.tasks)[0];
 };
 
 const isAtLeastAsGood = (run: Run, current: Run) =>
-  run.score >= current.score && run.codingAccuracy >= current.codingAccuracy;
+  run.score >= current.score &&
+  run.codingAccuracy >= current.codingAccuracy &&
+  run.minutesPerTask <= current.minutesPerTask;
 
 const affordableMatches = (catalog: Catalog, { plan, run: current }: Setup) =>
   allSetups(catalog)
@@ -145,7 +157,11 @@ export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
 };
 
 export const comparedSetups = (catalog: Catalog, current: Setup, pick: Setup | undefined) => {
-  const shown = affordableMatches(catalog, current)
+  const matches = [
+    ...matchesOnUnknownPlan(catalog, current),
+    ...affordableMatches(catalog, current),
+  ];
+  const shown = matches
     .filter(
       (setup, index, all) => all.findIndex(({ model }) => model === setup.model) === index,
     )
@@ -159,14 +175,17 @@ export const comparedSetups = (catalog: Catalog, current: Setup, pick: Setup | u
   const hasUsage = (setup: Setup) => Number(monthlyTasks(setup) !== undefined);
   return shown.sort(
     (a, b) =>
-      isOtherPlan(a) - isOtherPlan(b) || hasUsage(a) - hasUsage(b) || byMostTasks(a, b),
+      isOtherPlan(a) - isOtherPlan(b) ||
+      hasUsage(a) - hasUsage(b) ||
+      byMostTasks(a, b) ||
+      a.run.costPerTask - b.run.costPerTask,
   );
 };
 
 const monthlyApiValueLimit = (plans: Plan[], plan: Plan) =>
   Math.min(
     ...plans.flatMap((bigger) =>
-      bigger.usage && givesLessUsage(plan, bigger) ? [bigger.usage.main.monthlyApiValue] : [],
+      bigger.usage && givesLessUsage(plan, bigger) ? [monthlyApiValue(bigger.usage.main)] : [],
     ),
   );
 

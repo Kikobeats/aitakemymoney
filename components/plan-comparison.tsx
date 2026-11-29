@@ -2,12 +2,13 @@ import { Bar } from "@/components/bar";
 import { CATALOG } from "@/lib/catalog";
 import {
   formatAccuracy,
+  formatMTok,
+  formatMinutes,
   formatRatio,
-  formatTasks,
   planLabel,
   runLabel,
 } from "@/lib/format";
-import { comparedSetups, isSameSetup, monthlyTasks, type Setup } from "@/lib/value";
+import { comparedSetups, isSameSetup, monthlyTasks, planMTok, type Setup } from "@/lib/value";
 
 type PlanComparisonProps = {
   current: Setup;
@@ -25,6 +26,8 @@ export function PlanComparison({
   const rows = comparedSetups(CATALOG, current, pick);
   const mostTasks = Math.max(...rows.map((row) => monthlyTasks(row) ?? 0));
 
+  const baselineTasks = monthlyTasks(current) ?? mostTasks;
+
   const highlight = (setup: Setup) => {
     const isCurrent = isSameSetup(setup, current);
     if (pick && isSameSetup(setup, pick)) {
@@ -38,10 +41,10 @@ export function PlanComparison({
   const otherRows = rows.filter(({ plan }) => plan !== current.plan);
 
   const describeUnknownUsage = (row: Setup) => {
-    if (!showRelativeUsage) return "Usage: no reliable estimate";
-    if (isSameSetup(row, current)) return "Usage: your usage now";
+    if (!showRelativeUsage) return "Work: no reliable estimate";
+    if (isSameSetup(row, current)) return "Work: 1x (your setup)";
     const ratio = current.run.costPerTask / row.run.costPerTask;
-    return `Usage: about ${formatRatio(ratio)} your usage now`;
+    return `Work: about ${formatRatio(ratio)} your setup`;
   };
 
   const renderRows = (group: Setup[]) => (
@@ -49,20 +52,25 @@ export function PlanComparison({
       {group.map((row) => {
         const { badge, color } = highlight(row);
         const tasks = monthlyTasks(row);
+        const mtok = planMTok(row.plan, row.model);
         return (
           <li key={`${row.plan.id}-${runLabel(row)}`} data-slot="compared-model">
             <p className="mb-2">
               <span className={badge ? "font-bold" : ""}>{runLabel(row)}</span>
               {badge && <span className="text-sm font-semibold"> ({badge})</span>}
               <span className="block text-sm text-muted-foreground">{planLabel(row.plan)}</span>
+              <span className="block text-sm text-muted-foreground">
+                {mtok !== undefined && `${formatMTok(mtok)}, `}
+                {formatMinutes(row.run.minutesPerTask)}
+              </span>
             </p>
             <div className="grid gap-1.5">
               {tasks === undefined ? (
                 <p className="text-sm text-muted-foreground">{describeUnknownUsage(row)}</p>
               ) : (
                 <Bar
-                  label="Tasks/mo"
-                  value={`~${formatTasks(tasks)}`}
+                  label="Work"
+                  value={formatRatio(tasks / baselineTasks)}
                   fraction={tasks / mostTasks}
                   color={color}
                   slot="usage-bar"

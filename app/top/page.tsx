@@ -4,7 +4,15 @@ import { Bar } from "@/components/bar";
 import { PageShell } from "@/components/page-shell";
 import { SourceLink } from "@/components/source-link";
 import { CATALOG } from "@/lib/catalog";
-import { couldBeBetter, formatAccuracy, formatTasks, planLabel, runLabel } from "@/lib/format";
+import {
+  couldBeBetter,
+  formatAccuracy,
+  formatMTok,
+  formatMinutes,
+  formatRatio,
+  planLabel,
+  runLabel,
+} from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
 import {
   STABLE_CUTOFFS,
@@ -15,16 +23,18 @@ import {
   strongAccuracy,
   type BudgetPick,
 } from "@/lib/top";
-import { monthlyTasks, type Setup } from "@/lib/value";
+import { monthlyTasks, planMTok, type Setup } from "@/lib/value";
 
 export const metadata: Metadata = {
   title: "Top AI plans and models for coding",
   description:
-    "The AI plan and model with the most estimated usage for $20, $100 and $200 a month, plus the most accurate and fastest models for coding.",
+    "The AI plan and model that can do the most estimated work for $20, $100 and $200 a month, plus the most accurate and fastest models for coding.",
 };
 
 const PICKS = budgetPicks(CATALOG);
 const MOST_TASKS = Math.max(...PICKS.map(({ pick }) => monthlyTasks(pick)!));
+const BASELINE = PICKS[0];
+const BASELINE_TASKS = monthlyTasks(BASELINE.pick)!;
 const PICK_COLOR = "bg-(--pick)";
 
 function BudgetResult({ budget, pick, closeRival, notCompared }: BudgetPick) {
@@ -34,11 +44,14 @@ function BudgetResult({ budget, pick, closeRival, notCompared }: BudgetPick) {
     <li data-slot="budget-pick">
       <p className="text-muted-foreground">Up to ${budget} a month</p>
       <h3 className="mt-1 text-2xl font-bold tracking-tight">{planLabel(pick.plan)}</h3>
-      <p className="mt-1 mb-4 text-lg">Use {runLabel(pick)}.</p>
+      <p className="mt-1 text-lg">Use {runLabel(pick)}.</p>
+      <p className="mb-4 text-sm text-muted-foreground">
+        {formatMTok(planMTok(pick.plan, pick.model)!)}, {formatMinutes(pick.run.minutesPerTask)}
+      </p>
       <div className="grid gap-1.5">
         <Bar
-          label="Tasks/mo"
-          value={`~${formatTasks(tasks)}`}
+          label="Work"
+          value={formatRatio(tasks / BASELINE_TASKS)}
           fraction={tasks / MOST_TASKS}
           color={PICK_COLOR}
           slot="usage-bar"
@@ -60,7 +73,7 @@ function BudgetResult({ budget, pick, closeRival, notCompared }: BudgetPick) {
         {closeRival && (
           <p>
             <strong>Close call:</strong> with other usage estimates, {planLabel(closeRival.plan)}{" "}
-            with {runLabel(closeRival)} could give you the same usage or more.
+            with {runLabel(closeRival)} could do the same work or more.
           </p>
         )}
         {notCompared.length > 0 && (
@@ -106,12 +119,13 @@ export default function TopPage() {
           The best AI plans for coding
         </h1>
         <p className="mt-5 max-w-2xl text-xl text-pretty">
-          For each budget, we pick the model that&apos;s strong at coding and gives you the most
-          estimated usage.
+          For each budget, we pick the model that&apos;s strong at coding and can do the most
+          estimated work.
         </p>
         <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">
-          Check my plan looks for options at least as good as your setup. This page uses one
-          coding cutoff for everyone and ignores overall score, so the answers can differ.
+          Check my plan looks for options at least as good and as fast as your setup. This page
+          uses one coding cutoff for everyone. Overall score and speed don&apos;t affect the
+          budget picks, so the answers can differ.
         </p>
       </section>
 
@@ -119,6 +133,11 @@ export default function TopPage() {
         <h2 id="budget-title" className="mb-8 text-2xl font-bold tracking-tight">
           Best we can compare for your budget
         </h2>
+        <p className="-mt-4 mb-8 max-w-2xl text-muted-foreground">
+          Work compares each pick with the ${BASELINE.budget} one (1x). MTok/mo is millions of
+          tokens a month, including cached ones. Models use different amounts of tokens per task,
+          so more MTok doesn&apos;t always mean more work.
+        </p>
         <ol className="grid gap-12">
           {PICKS.map((pick) => (
             <BudgetResult key={pick.budget} {...pick} />
@@ -149,11 +168,11 @@ export default function TopPage() {
         {formatAccuracy(strongAccuracy(CATALOG))}. That cutoff is our choice. With this
         data, any whole-number cutoff from {STABLE_CUTOFFS.from}% to {STABLE_CUTOFFS.to}% gives the
         same budget picks. Accuracy is the FrontierCode 2.0 score, which checks if code changes are
-        good enough to merge. It isn&apos;t the share of changes ready to merge. Usage is a
-        rough third-party estimate of tasks a month if you use your whole limit on one model, not a
-        promise from the provider. Grok 4.7 doesn&apos;t reach the coding cutoff, so its plans
-        aren&apos;t listed. Fable&apos;s usage is unknown, so it can&apos;t be a budget
-        pick. Speed covers the whole benchmark, not just coding. Accuracy and
+        good enough to merge. It isn&apos;t the share of changes ready to merge. Work and
+        MTok are rough third-party estimates for using your whole limit on one model, not a promise
+        from the provider. Grok 4.7 doesn&apos;t reach the coding cutoff, so its plans
+        aren&apos;t listed. Usage is unknown for Fable and Gemini 4 Argon, so they can&apos;t be
+        budget picks. Speed covers the whole benchmark, not just coding. Accuracy and
         speed: <SourceLink href={SNAPSHOT.url}>Artificial Analysis</SourceLink>, {SNAPSHOT.date}. See
         &quot;See how we choose and our sources&quot; under Check my plan for how usage is estimated.
       </p>

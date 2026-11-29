@@ -18,6 +18,7 @@ export type Model = {
   released: string;
   inputPrice: number;
   outputPrice: number;
+  pricePerMTok: number;
   runs: Run[];
 };
 
@@ -35,6 +36,7 @@ export const MODELS: Model[] = [
     released: "2026-09-22",
     inputPrice: 4,
     outputPrice: 20,
+    pricePerMTok: 0.419,
     runs: [
       { effort: "low", score: 34.75, codingAccuracy: 15.84, costPerTask: 0.9755, minutesPerTask: 2.9 },
       { effort: "medium", score: 48.26, codingAccuracy: 33.08, costPerTask: 2.4511, minutesPerTask: 6.9 },
@@ -50,6 +52,7 @@ export const MODELS: Model[] = [
     released: "2026-11-09",
     inputPrice: 8,
     outputPrice: 40,
+    pricePerMTok: 0.644,
     runs: [
       { effort: "low", score: 53.89, codingAccuracy: 38.44, costPerTask: 3.0972, minutesPerTask: 5.4 },
       { effort: "medium", score: 56.32, codingAccuracy: 41.3, costPerTask: 3.8026, minutesPerTask: 6.6 },
@@ -65,6 +68,7 @@ export const MODELS: Model[] = [
     released: "2026-09-28",
     inputPrice: 2,
     outputPrice: 10,
+    pricePerMTok: 0.2095,
     runs: [
       { effort: "low", score: 25.6, codingAccuracy: 7.13, costPerTask: 0.5113, minutesPerTask: 2.6 },
       { effort: "medium", score: 30.87, codingAccuracy: 10.97, costPerTask: 0.7807, minutesPerTask: 3.7 },
@@ -80,6 +84,7 @@ export const MODELS: Model[] = [
     released: "2026-10-07",
     inputPrice: 0.1,
     outputPrice: 0.5,
+    pricePerMTok: 0.021455,
     runs: [
       { effort: "low", score: 18.62, codingAccuracy: 8.04, costPerTask: 0.0438, minutesPerTask: 2.2 },
       { effort: "medium", score: 24.6, codingAccuracy: 16.09, costPerTask: 0.0918, minutesPerTask: 4.0 },
@@ -95,6 +100,7 @@ export const MODELS: Model[] = [
     released: "2026-11-18",
     inputPrice: 3,
     outputPrice: 15,
+    pricePerMTok: 0.495,
     runs: [
       { effort: "low", score: 44.08, codingAccuracy: 26.95, costPerTask: 0.8819, minutesPerTask: 3.8 },
       { effort: "medium", score: 54.91, codingAccuracy: 36.93, costPerTask: 1.9046, minutesPerTask: 8.8 },
@@ -109,6 +115,7 @@ export const MODELS: Model[] = [
     released: "2026-10-28",
     inputPrice: 4,
     outputPrice: 20,
+    pricePerMTok: 0.66,
     runs: [
       { effort: "low", score: 54.17, codingAccuracy: 29.62, costPerTask: 7.1866, minutesPerTask: 28.8 },
       { effort: "medium", score: 58.36, codingAccuracy: 39.45, costPerTask: 6.5858, minutesPerTask: 28.3 },
@@ -122,6 +129,7 @@ export const MODELS: Model[] = [
     released: "2026-09-30",
     inputPrice: 4,
     outputPrice: 20,
+    pricePerMTok: 0.66,
     runs: [
       { effort: "medium", score: 47.71, codingAccuracy: 25.02, costPerTask: 8.6292, minutesPerTask: 24.3 },
       { effort: "high", score: 50.51, codingAccuracy: 25.71, costPerTask: 7.0616, minutesPerTask: 25.2 },
@@ -134,6 +142,7 @@ export const MODELS: Model[] = [
     released: "2026-11-12",
     inputPrice: 1.5,
     outputPrice: 7.5,
+    pricePerMTok: 0.2475,
     runs: [
       { effort: "low", score: 26.89, codingAccuracy: 9.29, costPerTask: 0.3674, minutesPerTask: 1.5 },
       { effort: "medium", score: 41.13, codingAccuracy: 31.52, costPerTask: 0.798, minutesPerTask: 4.1 },
@@ -148,6 +157,7 @@ export const MODELS: Model[] = [
     released: "2026-11-17",
     inputPrice: 8,
     outputPrice: 40,
+    pricePerMTok: 0.788,
     runs: [
       { effort: "low", score: 45.65, codingAccuracy: 32.66, costPerTask: 0.6617, minutesPerTask: 2.3 },
       { effort: "medium", score: 57.05, codingAccuracy: 46.56, costPerTask: 1.6177, minutesPerTask: 5.6 },
@@ -163,6 +173,7 @@ export const MODELS: Model[] = [
     released: "2026-11-17",
     inputPrice: 2,
     outputPrice: 10,
+    pricePerMTok: 0.197,
     runs: [
       { effort: "low", score: 40.55, codingAccuracy: 31.37, costPerTask: 0.1836, minutesPerTask: 1.8 },
       { effort: "medium", score: 52.43, codingAccuracy: 41.4, costPerTask: 0.4061, minutesPerTask: 3.9 },
@@ -178,6 +189,7 @@ export const MODELS: Model[] = [
     released: "2026-10-26",
     inputPrice: 1,
     outputPrice: 5,
+    pricePerMTok: 0.0985,
     runs: [
       { effort: "low", score: 29.42, codingAccuracy: 24.49, costPerTask: 0.0713, minutesPerTask: 1.3 },
       { effort: "medium", score: 38.11, codingAccuracy: 34.54, costPerTask: 0.1688, minutesPerTask: 3.0 },
@@ -193,6 +205,7 @@ export const MODELS: Model[] = [
     released: "2026-09-21",
     inputPrice: 2,
     outputPrice: 6,
+    pricePerMTok: 0.565,
     runs: [
       { effort: "low", score: 31.13, codingAccuracy: 21.82, costPerTask: 2.9222, minutesPerTask: 10.1 },
       { effort: "high", score: 35.18, codingAccuracy: 27.54, costPerTask: 6.1836, minutesPerTask: 19.5 },

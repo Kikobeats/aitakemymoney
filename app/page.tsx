@@ -5,7 +5,7 @@ import { Plans, RunsTable } from "@/components/reference-tables";
 import { SourceLink } from "@/components/source-link";
 import { SAME_SPEED_PERCENT, planLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
-import { PLANS } from "@/lib/plans";
+import { PLANS, monthlyApiValue } from "@/lib/plans";
 import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 const ESTIMATE_LABEL = { main: "used for the pick", low: "low", high: "high" };
@@ -14,19 +14,43 @@ function Method() {
   return (
     <div className="grid max-w-2xl gap-4 text-muted-foreground">
       <p>
-        We compare plans that cost the same as yours or less. We look for models with an overall
-        score and coding accuracy at least as high as yours, then pick the option with the most
-        estimated usage. If nothing gives you at least {MIN_USAGE_GAIN_PERCENT}% more usage, you
-        stay. That minimum is our choice. Speed doesn&apos;t affect the pick. A speed difference of up to{" "}
-        {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded.
+        We compare plans that cost the same as yours or less. We look for options with an overall
+        score and coding accuracy at least as high as yours, that take no longer per task. Then we
+        pick the one that can do the most work. If nothing does at least{" "}
+        {MIN_USAGE_GAIN_PERCENT}% more work, you stay. That minimum is our choice. A speed gain of
+        up to {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded.
       </p>
       <p>
-        Plans limit usage, but providers don&apos;t publish limits we can compare. We use third-party
-        estimates of what a month of each plan would cost at API prices, then divide by the
-        model&apos;s API cost per task. This assumes every model uses up the limit in line with its
-        API price, which may not be true. Wokey found that Fable uses up its limit faster than
-        that, so we treat its usage as unknown and don&apos;t pick it for usage. The task cost and speed cover the whole benchmark, not
-        just coding. Treat usage as a rough guide.
+        Providers don&apos;t publish limits we can compare, so every usage estimate comes from{" "}
+        <SourceLink href="https://github.com/Fei-Craft/real-api-pricing">
+          Real API Pricing
+        </SourceLink>
+        , an open dataset by Fei-Craft (MIT license), as of November 25, 2026. Its sources include
+        Awesome Coding Plan (CC BY 4.0), and some of its other sources aren&apos;t open data. It
+        counts a month as four weeks. Many of its results come from one or a few accounts.
+      </p>
+      <p>
+        For each plan, the main estimate is the newest measured result it rates medium or high
+        confidence, leaving out Fable. We multiply its tokens by that model&apos;s average API price
+        per MTok (1 million tokens). Dividing by another model&apos;s average price gives its
+        MTok/mo. Dividing by its API cost per task gives its work. This assumes every model uses up
+        the limit in line with its API price, which may not be true. Task cost and speed cover the
+        whole benchmark, not just coding. Treat MTok and work as rough guides.
+      </p>
+      <p>
+        Average prices use the dataset&apos;s token mix: 97% cached, 2.5% new input and 0.5% output.
+        For Claude, the 2.5% is priced as cache writes. For Gemini, it&apos;s 90% cached, 9.5% new
+        input and 0.5% output. Haiku&apos;s average counts 10% of tokens at its price for longer
+        prompts. GPT-6 Astra, GPT-6 Sol, GPT-6 Luna and GPT-6.1 Terra prices come from{" "}
+        <SourceLink href="https://developers.openai.com/api/docs/pricing">
+          OpenAI API pricing
+        </SourceLink>
+        .
+      </p>
+      <p>
+        The dataset says Fable uses 4 to 6.5 times as much of the limit as Opus, which is more than
+        its price suggests. Gemini 4 Argon has its own limit on Google AI Pro. We treat usage as
+        unknown for both and don&apos;t pick them for work.
       </p>
       <ul className="grid gap-3">
         {PLANS.map(
@@ -39,8 +63,10 @@ function Method() {
                     .filter((key) => key === "main" || usage[key] !== usage.main)
                     .map((key) => (
                       <li key={key}>
-                        ${usage[key].monthlyApiValue.toLocaleString("en-US")} a month (
-                        {ESTIMATE_LABEL[key]}):{" "}
+                        {usage[key].monthlyMTok.toLocaleString("en-US")} MTok x $
+                        {usage[key].pricePerMTok} = $
+                        {Math.round(monthlyApiValue(usage[key])).toLocaleString("en-US")} a month
+                        at API prices ({ESTIMATE_LABEL[key]}):{" "}
                         <SourceLink href={usage[key].source.url}>
                           {usage[key].source.label}
                         </SourceLink>
@@ -54,50 +80,32 @@ function Method() {
       <p>
         If a pick on another plan has a lowest estimate that doesn&apos;t beat your plan&apos;s
         highest, we call the recommendation uncertain. If we say to keep your plan and its limit is
-        known, it&apos;s a close call when another plan&apos;s highest estimate would give you at
-        least {MIN_USAGE_GAIN_PERCENT}% more usage than the lowest estimate for the model we
-        suggest. That option must still match or beat your current score and accuracy. Smaller plans from your
-        own company don&apos;t count. If there are several, we show the one with the most usage on
-        the main estimates. The low, main and high figures can come from
-        different models, dates and methods, so they&apos;re a rough check, not one measured range.
-        Some cover only one model, and one covers a former plan.
+        known, it&apos;s a close call when another plan&apos;s highest estimate would do at least{" "}
+        {MIN_USAGE_GAIN_PERCENT}% more work than the lowest estimate for the model we suggest. That
+        option must still match or beat your current score, accuracy and speed. Smaller plans from
+        your own company don&apos;t count. If there are several, we show the one that does the most
+        work on the main estimates.
       </p>
       <p>
-        Wokey&apos;s site didn&apos;t load when we checked again on {SNAPSHOT.date}, so its figures
-        come from a copy we saved earlier that day. Wokey sells pay-as-you-go access, so it may not
-        be neutral. BenchLeader&apos;s figures come from{" "}
-        <SourceLink href="https://github.com/Fei-Craft/real-api-pricing">
-          Real API Pricing
-        </SourceLink>
-        , an open dataset by Fei-Craft (MIT license) that partly draws on Awesome Coding Plan (CC BY
-        4.0). It uses company statements, measured usage and some calculated values. BenchLeader
-        converts its tokens to dollars, and says to treat the results as upper limits.
+        Low and high estimates come from measured results since September 2026 and other
+        measurements listed in the dataset&apos;s notes. They can cover different models and dates,
+        so they&apos;re a rough check, not one measured range. Claude Max and both Google AI Ultra
+        plans have only one estimate, and Google AI Pro has no lower one, so the check can miss
+        uncertainty there. We leave out results that were only calculated from another plan, except
+        the two that make up the Claude Ultra estimate.
       </p>
       <p>
-        Wokey measures real accounts: 134 for Claude Pro, 14 for Claude Max, 56 for Claude Ultra, 5
-        for ChatGPT Plus and 14 for ChatGPT Pro ($200). It says its dollar figures compare only
-        roughly because each company has its own API prices and model mix. It also adjusts Claude to
-        one fixed mix of usage. Its ChatGPT Pro ($200) figure went from $736 to $1,095 a week between
-        November 16 and 23, which it says is within sampling error. We use $736 for the low estimate.
-        We left out its earlier $581 figure, dated November 2, because the limit seems to have gone
-        up on October 29, partway through that week. We inferred that date from BenchLeader and
-        OpenAI.
-        We left out SemiAnalysis&apos;s October 5 figure for that plan because OpenAI later canceled
-        the lower limit. We convert Wokey&apos;s weekly low figures to months by multiplying by 52 and dividing by 12. BenchLeader has no
-        lower estimate for either Google AI Ultra plan, so the check can miss uncertainty there.
-      </p>
-      <p>
-        We found no reliable current estimate for ChatGPT Pro ($100) or the Grok plans, so we
-        can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
+        The dataset has no measured estimate for ChatGPT Pro ($100) or the Grok plans we list, so
+        we can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
         If your plan&apos;s limit is unknown, we first look for the model on your plan with the
-        lowest API cost per task and a score and coding accuracy at least as high as yours. We
-        suggest it if it gives you at least {MIN_USAGE_GAIN_PERCENT}% more usage. Otherwise, we may
+        lowest API cost per task that matches or beats your score, accuracy and speed. We
+        suggest it if it does at least {MIN_USAGE_GAIN_PERCENT}% more work. Otherwise, we may
         show an option on another plan, but not a cheaper one from the same company. Your plan
         gives more than its smaller plans, so we don&apos;t show that option if, on the main
-        estimates, it can&apos;t give you at least {MIN_USAGE_GAIN_PERCENT}% more usage. We list a plan
+        estimates, it can&apos;t do at least {MIN_USAGE_GAIN_PERCENT}% more work. We list a plan
         as not compared only if it could become our pick: one of its models must be at least as good
-        as yours and able to beat the best option we can compare and give you at least{" "}
-        {MIN_USAGE_GAIN_PERCENT}% more usage than your known or minimum usage, if there is one. The
+        and as fast as yours, beat the best option we can compare, and do at least{" "}
+        {MIN_USAGE_GAIN_PERCENT}% more work than your known or minimum amount, if there is one. The
         plan must give less than any bigger plan from the same company with a known estimate, even
         one over your budget. We leave it out if a bigger plan within your budget has the same
         model, or if it&apos;s a smaller plan from your own company. Google&apos;s plan prices are rounded.
@@ -120,8 +128,8 @@ function Method() {
         <SourceLink href="https://artificialanalysis.ai/models/gemini-4-carbon">Carbon</SourceLink>{" "}
         and{" "}
         <SourceLink href="https://artificialanalysis.ai/models/gemini-4-argon">Argon</SourceLink>{" "}
-        pages. Until December 1, their usage could be higher than we show, which could change some
-        Carbon results. BenchLeader&apos;s $17 Argon estimate seems to use the lower prices.
+        pages. Until December 1, Carbon could do more work than we show, which could change some
+        results.
       </p>
       <p>
         Claude Haiku 5.5 is shown at its price for prompts up to 100,000 tokens. Longer prompts cost

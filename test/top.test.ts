@@ -15,7 +15,11 @@ import { allSetups, monthlyTasks, type Setup } from "../lib/value.ts";
 
 const createPlan = (lab: Lab, price: number, values?: [low: number, main: number, high: number]) => {
   const source = { label: "Test", url: "https://example.com" };
-  const [low, main, high] = (values ?? []).map((monthlyApiValue) => ({ monthlyApiValue, source }));
+  const [low, main, high] = (values ?? []).map((monthlyMTok) => ({
+    monthlyMTok,
+    pricePerMTok: 1,
+    source,
+  }));
   const plan: Plan = {
     id: `${lab}-${price}`,
     lab,
@@ -37,6 +41,7 @@ const createModel = (lab: Lab, codingAccuracy: number, run: Partial<Run> = {}): 
   released: "2026-01-01",
   inputPrice: 1,
   outputPrice: 1,
+  pricePerMTok: 1,
   runs: [
     { effort: "medium", score: 50, codingAccuracy, costPerTask: 1, minutesPerTask: 10, ...run },
   ],
@@ -166,11 +171,11 @@ test("the snapshot gives the expected top picks", () => {
       notCompared.map(({ id }) => id),
     ]),
     [
-      [20, "chatgpt-plus gpt-6-2-sol medium", "claude-pro claude-opus-5-5 xhigh", []],
+      [20, "chatgpt-plus gpt-6-2-sol medium", null, []],
       [
         100,
         "claude-max claude-opus-5-5 xhigh",
-        "chatgpt-plus gpt-6-2-sol medium",
+        null,
         ["chatgpt-pro-100"],
       ],
       [

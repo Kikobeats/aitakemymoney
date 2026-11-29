@@ -6,13 +6,20 @@ import {
   describeAccuracy,
   describeSwitch,
   formatAccuracy,
+  formatMTok,
+  formatRatio,
   formatScore,
   formatTaskCost,
   planLabel,
   runLabel,
 } from "../lib/format.ts";
 import { EFFORTS, MODELS, type Lab, type Model, type Run } from "../lib/models.ts";
-import { PLANS, type Plan } from "../lib/plans.ts";
+import {
+  MODELS_WITH_UNKNOWN_USAGE,
+  PLANS,
+  monthlyApiValue,
+  type Plan,
+} from "../lib/plans.ts";
 import {
   MAX_COMPARED_MODELS,
   allSetups,
@@ -22,6 +29,7 @@ import {
   isSameSetup,
   modelsInPlan,
   monthlyTasks,
+  planMTok,
   plansNotCompared,
   recommend,
   type Setup,
@@ -37,7 +45,7 @@ const createPlan = (
   price: number,
   values?: { main: number; low?: number; high?: number },
 ): Plan => {
-  const estimate = (monthlyApiValue: number) => ({ monthlyApiValue, source: SOURCE });
+  const estimate = (monthlyMTok: number) => ({ monthlyMTok, pricePerMTok: 1, source: SOURCE });
   return {
     id,
     lab,
@@ -62,6 +70,7 @@ const createModel = (id: string, lab: Lab, run: Partial<Run> = {}): Model => ({
   released: "2026-01-01",
   inputPrice: 1,
   outputPrice: 1,
+  pricePerMTok: 1,
   runs: [
     {
       effort: "medium",
@@ -105,6 +114,31 @@ test("requires both the overall score and coding accuracy to match", () => {
   assert.equal(recommendWith(plan, other).kind, "switch");
 });
 
+test("never picks a slower option, but one at the same speed can win", () => {
+  const plan = createPlan("other-plan", "OpenAI", 100, { main: 10_000 });
+  const kindFor = (minutesPerTask: number) =>
+    recommendWith(plan, createModel("other", "OpenAI", { minutesPerTask })).kind;
+  assert.equal(kindFor(10.01), "stay");
+  assert.equal(kindFor(10), "switch");
+});
+
+test("ranks by work, even when another option gives more MTok", () => {
+  const manyTokens = {
+    ...createModel("many-tokens", "Google", { costPerTask: 2 }),
+    pricePerMTok: 0.1,
+  };
+  const efficient = {
+    ...createModel("efficient", "OpenAI", { costPerTask: 0.5 }),
+    pricePerMTok: 2,
+  };
+  const tokenPlan = createPlan("token-plan", "Google", 100, { main: 100 });
+  const workPlan = createPlan("work-plan", "OpenAI", 100, { main: 100 });
+  const catalog = { plans: [myPlan, tokenPlan, workPlan], models: [mine, manyTokens, efficient] };
+  assert.equal(planMTok(tokenPlan, manyTokens), 1000);
+  assert.equal(planMTok(workPlan, efficient), 50);
+  assert.equal(recommend(catalog, current).pick?.plan, workPlan);
+});
+
 test("switches only for at least 10% more usage", () => {
   const kindFor = (main: number) =>
     recommendWith(createPlan("other-plan", "OpenAI", 100, { main })).kind;
@@ -145,16 +179,16 @@ test("only offers models included in the plan", () => {
   assert.deepEqual(modelIds("grok-ultra"), ["grok-4-7"]);
 });
 
-test("Fable's usage is unknown, so it's never picked", () => {
+test("models with unknown usage are never picked", () => {
+  assert.deepEqual([...MODELS_WITH_UNKNOWN_USAGE], ["claude-fable-5-2", "gemini-4-argon"]);
   for (const setup of allSetups(CATALOG)) {
     const result = recommend(CATALOG, setup);
-    const usesFable = setup.model.id === "claude-fable-5-2";
-    if (usesFable) {
+    if (MODELS_WITH_UNKNOWN_USAGE.has(setup.model.id)) {
       assert.equal(monthlyTasks(setup), undefined);
+      assert.equal(planMTok(setup.plan, setup.model), undefined);
       assert.equal(result.kind, "unknown");
-    } else {
-      assert.notEqual(result.pick?.model.id, "claude-fable-5-2", setupLabel(setup));
     }
+    assert.ok(!result.pick || !MODELS_WITH_UNKNOWN_USAGE.has(result.pick.model.id));
   }
 });
 
@@ -174,19 +208,53 @@ test("a plan with an unknown limit never leads to a cheaper plan from the same c
   }
 });
 
-test("plan ranges include the wider published estimates", () => {
-  const rangeFor = (planId: string) => {
+test("plan estimates match the open dataset", () => {
+  const estimatesFor = (planId: string) => {
     const { low, main, high } = PLANS.find(({ id }) => id === planId)!.usage!;
-    return [low, main, high].map(({ monthlyApiValue }) => monthlyApiValue);
+    return [low, main, high].map((estimate) => [
+      estimate.monthlyMTok,
+      Math.round(monthlyApiValue(estimate)),
+    ]);
   };
-  assert.deepEqual(rangeFor("claude-pro"), [680, 707, 1203]);
-  assert.deepEqual(rangeFor("claude-max"), [3436, 3657, 7224]);
-  assert.deepEqual(rangeFor("claude-ultra"), [6275, 6801, 12426]);
-  assert.deepEqual(rangeFor("chatgpt-plus"), [65, 191, 323]);
-  assert.deepEqual(rangeFor("chatgpt-pro-200"), [3189, 4745, 5604]);
-  assert.deepEqual(rangeFor("google-ai-pro"), [17, 204, 346]);
-  assert.deepEqual(rangeFor("google-ai-ultra-100"), [1272, 1272, 1728]);
-  assert.deepEqual(rangeFor("google-ai-ultra-200"), [4183, 4183, 6910]);
+  const expected = {
+    "claude-pro": [[2935, 1230], [3046, 1276], [2589, 1984]],
+    "claude-max": [[18334, 7682], [18334, 7682], [18334, 7682]],
+    "claude-ultra": [[30536, 12795], [31538, 13214], [32981, 13819]],
+    "chatgpt-plus": [[9203, 135], [1516, 299], [1100, 323]],
+    "chatgpt-pro-200": [[2720, 3998], [3812, 5604], [6240, 9173]],
+    "google-ai-pro": [[691, 342], [691, 342], [3134, 494]],
+    "google-ai-ultra-100": [[4306, 2131], [4306, 2131], [4306, 2131]],
+    "google-ai-ultra-200": [[14155, 7007], [14155, 7007], [14155, 7007]],
+  };
+  assert.deepEqual(
+    PLANS.filter(({ usage }) => usage).map(({ id }) => id),
+    Object.keys(expected),
+  );
+  for (const [id, values] of Object.entries(expected)) {
+    assert.deepEqual(estimatesFor(id), values, id);
+  }
+  for (const { id, usage } of PLANS) {
+    if (usage) assert.match(usage.main.source.url, /Fei-Craft\/real-api-pricing/, id);
+  }
+});
+
+test("MTok matches the dataset for measured models and converts by price for others", () => {
+  const mtokFor = (planId: string, modelId: string) =>
+    Math.round(
+      planMTok(
+        PLANS.find(({ id }) => id === planId)!,
+        MODELS.find(({ id }) => id === modelId)!,
+      )!,
+    );
+  assert.equal(mtokFor("claude-ultra", "claude-opus-5-5"), 31538);
+  assert.equal(mtokFor("claude-ultra", "claude-haiku-5-5"), 615913);
+  assert.equal(mtokFor("google-ai-ultra-200", "gemini-4-neon"), 14155);
+  assert.equal(mtokFor("chatgpt-pro-200", "gpt-6-2-sol"), 28445);
+  assert.equal(formatMTok(28445), "~28,400 MTok/mo");
+});
+
+test("shows 1x only for an exact match, and never rounds work down to zero", () => {
+  assert.deepEqual([1, 1.004, 0.004, 2.56].map(formatRatio), ["1x", "1.00x", "<0.01x", "2.6x"]);
 });
 
 test("uses the closest effort, preferring the higher one", () => {
@@ -205,7 +273,8 @@ test("every setup follows the published rule, and following a switch leads to st
         monthlyTasks(candidate) !== undefined &&
         candidate.plan.price <= setup.plan.price &&
         candidate.run.score >= setup.run.score &&
-        candidate.run.codingAccuracy >= setup.run.codingAccuracy,
+        candidate.run.codingAccuracy >= setup.run.codingAccuracy &&
+        candidate.run.minutesPerTask <= setup.run.minutesPerTask,
     );
     const mostTasks = Math.max(...matches.map((match) => monthlyTasks(match)!));
     const name = setupLabel(setup);
@@ -218,8 +287,10 @@ test("every setup follows the published rule, and following a switch leads to st
           ({ plan, run }) =>
             plan === setup.plan &&
             !plan.usage &&
+            !MODELS_WITH_UNKNOWN_USAGE.has(setup.model.id) &&
             run.score >= setup.run.score &&
-            run.codingAccuracy >= setup.run.codingAccuracy,
+            run.codingAccuracy >= setup.run.codingAccuracy &&
+            run.minutesPerTask <= setup.run.minutesPerTask,
         )
         .map(({ run }) => run.costPerTask);
       const lowestCost = Math.min(...samePlanCosts);
@@ -266,19 +337,20 @@ test("the comparison shows affordable matches, the current setup and the pick on
       assert.ok(plan.price <= setup.plan.price, name);
       assert.ok(run.score >= setup.run.score, name);
       assert.ok(run.codingAccuracy >= setup.run.codingAccuracy, name);
+      assert.ok(run.minutesPerTask <= setup.run.minutesPerTask, name);
     }
   }
 });
 
 test("lists exactly the unknown plans that could win with every plan in order", () => {
-  const usageOf = (monthlyApiValue: number) => {
-    const estimate = { monthlyApiValue, source: SOURCE };
+  const usageOf = (apiValue: number) => {
+    const estimate = { monthlyMTok: apiValue, pricePerMTok: 1, source: SOURCE };
     return { low: estimate, main: estimate, high: estimate };
   };
   const bestCaseFor = (target: Plan, currentPlan: Plan) => {
     const isBigger = ({ lab, price }: Plan) => lab === target.lab && price > target.price;
     const knownLimits = PLANS.flatMap((plan) =>
-      isBigger(plan) && plan.usage ? [plan.usage.main.monthlyApiValue] : [],
+      isBigger(plan) && plan.usage ? [monthlyApiValue(plan.usage.main)] : [],
     );
     const limit = Math.min(1e12, ...knownLimits) * 0.9999;
     return PLANS.map((plan) => {
@@ -298,13 +370,13 @@ test("lists exactly the unknown plans that could win with every plan in order", 
   }
 });
 
-test("Grok Super isn't listed when the bigger Grok Ultra is within budget", () => {
+test("Grok plans aren't listed when Grok is slower than your setup", () => {
   const setup = allSetups(CATALOG).find(
     (entry) => setupLabel(entry) === "claude-ultra claude-haiku-5-5 low",
   )!;
   assert.deepEqual(
     plansNotCompared(CATALOG, setup).map(({ id }) => id),
-    ["grok-ultra"],
+    [],
   );
 });
 
@@ -348,7 +420,7 @@ test("a bigger plan limits an unknown plan even when it's over budget", () => {
     const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
     return plansNotCompared(CATALOG, setup).map(({ id }) => id);
   };
-  assert.deepEqual(listedFor("claude-max claude-haiku-5-5 low"), ["grok-super"]);
+  assert.deepEqual(listedFor("claude-max claude-haiku-5-5 low"), []);
   assert.ok(listedFor("claude-max claude-opus-5-5 medium").includes("chatgpt-pro-100"));
 });
 
@@ -475,10 +547,12 @@ test("a result with only your own row never has another model that matches or be
 
 test("models on your own unknown plan count as comparable", () => {
   const setup = allSetups(CATALOG).find(
-    (entry) => setupLabel(entry) === "chatgpt-pro-100 gpt-6-2-astra high",
+    (entry) => setupLabel(entry) === "chatgpt-pro-100 gpt-6-2-sol high",
   )!;
   const matches = comparableMatches(CATALOG, setup).map(setupLabel);
-  assert.ok(matches.includes("chatgpt-pro-100 gpt-6-2-astra xhigh"));
+  assert.ok(matches.includes("chatgpt-pro-100 gpt-6-2-astra medium"));
+  const rows = comparedSetups(CATALOG, setup, recommend(CATALOG, setup).pick).map(setupLabel);
+  assert.ok(rows.includes("chatgpt-pro-100 gpt-6-2-astra medium"));
 });
 
 test("when your usage is unknown, options on your plan come before other plans", () => {
@@ -527,10 +601,7 @@ test("ChatGPT Pro ($100) users see better models on their own plan", () => {
       ? [setupLabel(result.pick), result.usageRatio.toFixed(2)]
       : result.kind;
   };
-  assert.deepEqual(pickFor("chatgpt-pro-100 gpt-6-2-astra low"), [
-    "chatgpt-pro-100 gpt-6-2-sol medium",
-    "1.63",
-  ]);
+  assert.equal(pickFor("chatgpt-pro-100 gpt-6-2-astra low"), "unknown");
   assert.deepEqual(pickFor("chatgpt-pro-100 gpt-6-1-terra max"), [
     "chatgpt-pro-100 gpt-6-2-sol xhigh",
     "1.48",
@@ -545,21 +616,20 @@ test("the default setup has no unknown plan that could qualify", () => {
   assert.deepEqual(plansNotCompared(CATALOG, setup), []);
 });
 
-test("describes speed, savings, usage and accuracy", () => {
+test("describes speed, savings, work and accuracy", () => {
   const describe = (minutesPerTask: number, price = 100) => {
     const model = createModel("other", "OpenAI", { minutesPerTask });
     const plan = createPlan("other-plan", "OpenAI", price);
     const pick = { plan, model, run: model.runs[0] };
     return describeSwitch(current, { pick, usageRatio: 4.2 });
   };
-  assert.equal(describe(1.5), "It's 85% faster and gives you about 4.2x the usage.");
-  assert.equal(describe(5.652), "It's 43% faster and gives you about 4.2x the usage.");
-  assert.equal(describe(10.5), "It's about the same speed and gives you about 4.2x the usage.");
-  assert.equal(describe(16), "It's 60% slower but gives you about 4.2x the usage.");
-  assert.equal(describe(52), "It takes 5.2x as long but gives you about 4.2x the usage.");
+  assert.equal(describe(1.5), "It's 85% faster and does about 4.2x the work.");
+  assert.equal(describe(5.652), "It's 43% faster and does about 4.2x the work.");
+  assert.equal(describe(9.5), "It's about the same speed and does about 4.2x the work.");
+  assert.equal(describe(9.4), "It's 6% faster and does about 4.2x the work.");
   assert.equal(
     describe(5, 20),
-    "It's 50% faster and costs $80 less a month and gives you about 4.2x the usage.",
+    "It's 50% faster, costs $80 less a month and does about 4.2x the work.",
   );
   assert.equal(
     describeAccuracy(mine.runs[0], createModel("a", "OpenAI", { codingAccuracy: 41.4 }).runs[0]),
@@ -597,7 +667,7 @@ test("every plan has a unique label, https sources and ordered estimates", () =>
     for (const { url } of [...sources, ...estimates.map(({ source }) => source)]) {
       assert.equal(new URL(url).protocol, "https:", id);
     }
-    const values = estimates.map(({ monthlyApiValue }) => monthlyApiValue);
+    const values = estimates.map(monthlyApiValue);
     assert.deepEqual(values, [...values].sort((a, b) => a - b), id);
   }
 });

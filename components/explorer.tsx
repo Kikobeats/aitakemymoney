@@ -11,7 +11,7 @@ import {
   describeSpeed,
   describeSwitch,
   formatAccuracy,
-  formatTasks,
+  formatMTok,
   planLabel,
   runLabel,
 } from "@/lib/format";
@@ -22,6 +22,8 @@ import {
   closestRun,
   comparedSetups,
   modelsInPlan,
+  monthlyTasks,
+  planMTok,
   plansNotCompared,
   recommend,
   type Recommendation,
@@ -78,7 +80,7 @@ function CloseCall({ rival }: { rival: Setup | undefined }) {
   return (
     <p className="text-base">
       <strong>Close call:</strong> with other usage estimates, {planLabel(rival.plan)} with{" "}
-      {runLabel(rival)} could give you at least {MIN_USAGE_GAIN_PERCENT}% more usage than this.
+      {runLabel(rival)} could do at least {MIN_USAGE_GAIN_PERCENT}% more work than this.
     </p>
   );
 }
@@ -90,25 +92,32 @@ function Reason({ current, recommendation }: VerdictProps) {
         <p>{describeSwitch(current, recommendation)}</p>
         <p>{describeAccuracy(current.run, recommendation.pick.run)}</p>
         <p className="text-base">
-          The usage gain is estimated from what each task costs through the API.
+          The gain in work is estimated from what each task costs through the API.
         </p>
         <p className="text-base">
           <strong>Usage limit unknown for {planLabel(current.plan)}:</strong> we can compare models
-          on your plan, but we can&apos;t tell if another plan would give you more usage.
+          on your plan, but we can&apos;t tell if another plan would do more work.
         </p>
       </>
     );
   }
 
   if (recommendation.kind === "switch") {
+    const { pick } = recommendation;
+    const givesLessMTok = planMTok(pick.plan, pick.model)! < planMTok(current.plan, current.model)!;
     return (
       <>
         <p>{describeSwitch(current, recommendation)}</p>
-        <p>{describeAccuracy(current.run, recommendation.pick.run)}</p>
+        <p>{describeAccuracy(current.run, pick.run)}</p>
+        {givesLessMTok && (
+          <p className="text-base">
+            You get fewer tokens, but we estimate it uses fewer tokens per task.
+          </p>
+        )}
         {recommendation.isUncertain && (
           <p className="text-base">
-            <strong>This one is uncertain.</strong> With other usage estimates, you could get the
-            same usage or less.
+            <strong>This one is uncertain.</strong> With other usage estimates, it could do the
+            same work or less.
           </p>
         )}
         <CloseCall rival={recommendation.closeRival} />
@@ -120,8 +129,8 @@ function Reason({ current, recommendation }: VerdictProps) {
     return (
       <>
         <p>
-          Nothing we can compare for the same price or less is at least as good and gives you at
-          least {MIN_USAGE_GAIN_PERCENT}% more usage. Your coding accuracy is{" "}
+          Nothing we can compare for the same price or less is at least as good, at least as fast
+          and does at least {MIN_USAGE_GAIN_PERCENT}% more work. Your coding accuracy is{" "}
           {formatAccuracy(current.run.codingAccuracy)}.
         </p>
         <CloseCall rival={recommendation.closeRival} />
@@ -130,16 +139,16 @@ function Reason({ current, recommendation }: VerdictProps) {
   }
 
   if (recommendation.minimum) {
-    const { plan, tasks } = recommendation.minimum;
+    const { plan } = recommendation.minimum;
     return (
       <>
         <p>
-          On the main estimates, no option we can compare gives you at least{" "}
-          {MIN_USAGE_GAIN_PERCENT}% more usage.
+          On the main estimates, no option we can compare does at least{" "}
+          {MIN_USAGE_GAIN_PERCENT}% more work.
         </p>
         <p className="text-base">
-          {planLabel(plan)} gives about {formatTasks(tasks)} tasks a month with{" "}
-          {runLabel(current)}, and your plan gives more than that. This could change with other{" "}
+          {planLabel(plan)} gives {formatMTok(planMTok(plan, current.model)!)} with{" "}
+          {current.model.name}, and your plan gives more than that. This could change with other{" "}
           {plan.name} estimates, and we found no reliable estimate for your plan.
         </p>
       </>
@@ -151,7 +160,7 @@ function Reason({ current, recommendation }: VerdictProps) {
       <p>
         {recommendation.pick?.plan === current.plan
           ? `We can't compare its usage with ${current.model.name}, because we found no reliable estimate for ${current.model.name}.`
-          : "We can't tell if another plan would give you more usage, because we found no reliable estimate for your setup."}
+          : "We can't tell if another plan would do more work, because we found no reliable estimate for your setup."}
       </p>
       {recommendation.pick && (
         <p>
@@ -226,16 +235,21 @@ export function Explorer() {
         </h2>
         <p className="mt-2 mb-8 max-w-2xl text-muted-foreground">
           {hasOtherOptions
-            ? `The other options match or beat ${runLabel(current)} on overall score and coding accuracy.`
-            : `No other model we can compare matches or beats ${runLabel(current)} on overall score and coding accuracy.`}{" "}
-          Tasks/mo is the estimated number of tasks a month if you use your whole limit on one
-          model.
+            ? `The other options match or beat ${runLabel(current)} on overall score, coding accuracy and speed.`
+            : `No other model we can compare matches or beats ${runLabel(current)} on overall score, coding accuracy and speed.`}
+        </p>
+        <p className="-mt-4 mb-8 max-w-2xl text-muted-foreground">
+          Work is how much each option can do in a month compared with{" "}
+          {monthlyTasks(current) === undefined ? "the one that does the most" : "your setup"} (1x).
+          MTok/mo is millions of tokens a month, including cached ones. Both are estimates for
+          using your whole limit on one model. Models use different amounts of tokens per task, so
+          more MTok doesn&apos;t always mean more work.
         </p>
         <PlanComparison
           current={current}
           pick={recommendation.pick}
           pickLabel={PICK_LABELS[recommendation.kind]}
-          showRelativeUsage={recommendation.kind === "same-plan"}
+          showRelativeUsage={!plan.usage}
         />
         <p className="mt-8 max-w-2xl text-sm text-muted-foreground">
           Accuracy is the FrontierCode 2.0 score, which checks if code changes are good enough to
