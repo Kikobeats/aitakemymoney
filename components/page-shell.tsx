@@ -5,12 +5,14 @@ import type { ReactNode } from "react";
 import icon from "@/app/icon.png";
 import { MainNav, type PageHref } from "@/components/main-nav";
 
+const PAGE_WIDTH = "mx-auto max-w-[960px] px-4 sm:px-6";
+
 type PageShellProps = { current: PageHref; children: ReactNode };
 
 export function PageShell({ current, children }: PageShellProps) {
   return (
     <>
-      <header className="flex min-h-12 flex-wrap items-center gap-x-2 px-3.5 py-2 sm:px-4">
+      <header className={`${PAGE_WIDTH} flex min-h-12 flex-wrap items-center gap-x-2 py-2`}>
         <Link
           href="/"
           className="flex items-center gap-1 text-caption font-semibold whitespace-nowrap text-(--pick) sm:gap-1.5 sm:text-subheading"
@@ -20,7 +22,9 @@ export function PageShell({ current, children }: PageShellProps) {
         </Link>
         <MainNav current={current} />
       </header>
-      <main className="mx-auto grid max-w-[960px] grid-cols-[minmax(0,1fr)] px-4 pt-6 pb-10 sm:px-6 sm:pt-10 [&>section]:mb-10">
+      <main
+        className={`${PAGE_WIDTH} grid grid-cols-[minmax(0,1fr)] pt-6 pb-10 sm:pt-10 [&>section]:mb-10`}
+      >
         {children}
       </main>
     </>

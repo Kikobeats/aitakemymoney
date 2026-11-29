@@ -34,7 +34,7 @@ function NavLinksWithSetup({ current }: { current: PageHref }) {
 
 export function MainNav({ current }: { current: PageHref }) {
   return (
-    <nav aria-label="Main" className="ml-auto flex text-caption whitespace-nowrap sm:gap-1">
+    <nav aria-label="Main" className="-mr-1.5 ml-auto flex text-caption whitespace-nowrap sm:-mr-2.5 sm:gap-1">
       <Suspense fallback={<NavLinks current={current} search="" />}>
         <NavLinksWithSetup current={current} />
       </Suspense>
