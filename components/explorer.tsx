@@ -33,7 +33,17 @@ const DEFAULT_EFFORT: Effort = "medium";
 
 type VerdictProps = { current: Setup; recommendation: Recommendation };
 
+const PICK_LABELS = {
+  stay: "You now, keep this",
+  switch: "Best pick",
+  "same-plan": "Best on your plan",
+  unknown: "Option to consider",
+};
+
 const getAnswer = (current: Setup, { kind, pick }: Recommendation) => {
+  if (kind === "same-plan") {
+    return { headline: `Use ${runLabel(pick)} on your plan.`, action: undefined };
+  }
   if (kind === "unknown") {
     return {
       headline: current.plan.usage
@@ -60,17 +70,24 @@ const getAnswer = (current: Setup, { kind, pick }: Recommendation) => {
 };
 
 function Reason({ current, recommendation }: VerdictProps) {
+  if (recommendation.kind === "same-plan") {
+    return (
+      <>
+        <p>{describeSwitch(current, recommendation)}</p>
+        <p>{describeAccuracy(current.run, recommendation.pick.run)}</p>
+        <p className="text-base">
+          <strong>Usage limit unknown for {planLabel(current.plan)}:</strong> we can compare models
+          on your plan, but we can&apos;t tell if another plan would give you more usage.
+        </p>
+      </>
+    );
+  }
+
   if (recommendation.kind === "switch") {
     return (
       <>
         <p>{describeSwitch(current, recommendation)}</p>
         <p>{describeAccuracy(current.run, recommendation.pick.run)}</p>
-        {!current.plan.usage && (
-          <p className="text-base">
-            <strong>Usage limit unknown:</strong> we can compare models on your plan, but we
-            can&apos;t tell if another plan would give you more usage.
-          </p>
-        )}
         {recommendation.isUncertain && (
           <p className="text-base">
             <strong>This one is uncertain.</strong> With other usage estimates, you could get the
@@ -97,6 +114,16 @@ function Reason({ current, recommendation }: VerdictProps) {
           </p>
         )}
       </>
+    );
+  }
+
+  if (recommendation.isRuledOut) {
+    return (
+      <p>
+        On the main estimates, no option we can compare gives you at least {MIN_USAGE_GAIN_PERCENT}%
+        more usage, because your plan gives more than the smaller ones from the same company. This
+        is uncertain because we found no reliable estimate for your plan.
+      </p>
     );
   }
 
@@ -186,7 +213,8 @@ export function Explorer() {
         <PlanComparison
           current={current}
           pick={recommendation.pick}
-          pickLabel={recommendation.kind === "unknown" ? "Option to consider" : "Best pick"}
+          pickLabel={PICK_LABELS[recommendation.kind]}
+          showRelativeUsage={recommendation.kind === "same-plan"}
         />
         <p className="mt-8 max-w-2xl text-sm text-muted-foreground">
           Accuracy is the FrontierCode 2.0 score, which checks if code changes are good enough to

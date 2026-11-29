@@ -88,6 +88,19 @@ test("names a close rival only when its high estimate reaches the pick's low est
   assert.equal(rivalFor(149.99), undefined);
 });
 
+test("a smaller plan from the same company is never a close rival", () => {
+  const catalog = {
+    plans: [
+      createPlan("OpenAI", 200, [150, 200, 250]),
+      createPlan("OpenAI", 100, [50, 100, 500]),
+    ],
+    models: [createModel("OpenAI", 50)],
+  };
+  const pick = budgetPicks(catalog).find(({ budget }) => budget === 200)!;
+  assert.equal(pick.pick.plan.price, 200);
+  assert.equal(pick.closeRival, undefined);
+});
+
 test("plans without an estimate are listed, never picked, and can't stand alone", () => {
   const unknown = createPlan("xAI", 100);
   const known = createPlan("OpenAI", 100, [1, 1, 1]);

@@ -62,6 +62,15 @@ function Method() {
         Some cover only one model, and one covers a former plan.
       </p>
       <p>
+        Wokey&apos;s site didn&apos;t load when we checked again on {SNAPSHOT.date}, so its figures
+        come from a copy we saved earlier that day. Wokey sells pay-as-you-go access, so it may not
+        be neutral. BenchLeader&apos;s figures come from{" "}
+        <SourceLink href="https://github.com/Fei2411/real-api-pricing">Real API Pricing</SourceLink>
+        , an open dataset by Fei2411 (MIT license) that partly draws on Awesome Coding Plan (CC BY
+        4.0). It uses company statements, measured usage and some calculated values. BenchLeader
+        converts its tokens to dollars, and says to treat the results as upper limits.
+      </p>
+      <p>
         Wokey measures real accounts: 134 for Claude Pro, 14 for Claude Max, 56 for Claude Ultra, 5
         for ChatGPT Plus and 14 for ChatGPT Pro ($200). It says its dollar figures compare only
         roughly because each company has its own API prices and model mix. It also adjusts Claude to
@@ -80,11 +89,15 @@ function Method() {
         If your plan&apos;s limit is unknown, we first look for the model on your plan with the
         lowest API cost per task and a score and coding accuracy at least as high as yours. We
         suggest it if it gives you at least {MIN_USAGE_GAIN_PERCENT}% more usage. Otherwise, we may
-        show an option on another plan, but not a cheaper one from the same company. We list a plan
+        show an option on another plan, but not a cheaper one from the same company. Your plan
+        gives more than its smaller plans, so we don&apos;t show that option if, on the main
+        estimates, it can&apos;t give you at least {MIN_USAGE_GAIN_PERCENT}% more usage. We list a plan
         as not compared only if it could become our pick: one of its models must be at least as good
-        as yours and able to give you enough usage, while the plan gives less than any bigger plan
-        from the same company with a known estimate, even one over your budget. We leave it out if
-        it&apos;s a smaller plan from your own company. Google&apos;s plan prices are rounded.
+        as yours and able to beat the best option we can compare and give you at least{" "}
+        {MIN_USAGE_GAIN_PERCENT}% more usage than your known or minimum usage, if there is one. The
+        plan must give less than any bigger plan from the same company with a known estimate, even
+        one over your budget. We leave it out if a bigger plan within your budget has the same
+        model, or if it&apos;s a smaller plan from your own company. Google&apos;s plan prices are rounded.
       </p>
       <p>
         Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}

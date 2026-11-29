@@ -54,6 +54,7 @@ const expectedAnswer = (setup: Setup) => {
       ? `Usage unknown for ${setup.model.name}.`
       : `Usage limit unknown for ${planLabel(setup.plan)}.`;
   }
+  if (result.kind === "same-plan") return `Use ${runLabel(result.pick)} on your plan.`;
   const keepsPlan = result.pick.plan === setup.plan;
   return `${keepsPlan ? "Keep" : "Switch to"} ${planLabel(result.pick.plan)}.`;
 };
@@ -71,9 +72,9 @@ test("every setup shows the right answer, reason and comparison without errors",
     const result = recommend(CATALOG, setup);
     await expect(page.getByRole("heading", { level: 1 }), name).toHaveText(expectedAnswer(setup));
 
-    if (result.kind === "switch") {
+    if (result.kind === "switch" || result.kind === "same-plan") {
       const visible = [
-        `Use ${runLabel(result.pick)}.`,
+        ...(result.kind === "switch" ? [`Use ${runLabel(result.pick)}.`] : []),
         describeSwitch(setup, result),
         describeAccuracy(setup.run, result.pick.run),
       ];
@@ -86,7 +87,14 @@ test("every setup shows the right answer, reason and comparison without errors",
     await expect(page.getByText("This one is uncertain."), name).toHaveCount(isUncertain ? 1 : 0);
     const hasCloseCall = result.kind === "stay" && result.closeRival;
     await expect(page.getByText("Close call:"), name).toHaveCount(hasCloseCall ? 1 : 0);
-    const comparesOnlyOwnPlan = result.kind === "switch" && !setup.plan.usage;
+    const comparesOnlyOwnPlan = result.kind === "same-plan";
+    await expect(page.getByText("(Best on your plan)"), name).toHaveCount(
+      comparesOnlyOwnPlan ? 1 : 0,
+    );
+    const isRuledOut = result.kind === "unknown" && result.isRuledOut;
+    await expect(page.getByText("On the main estimates, no option"), name).toHaveCount(
+      isRuledOut ? 1 : 0,
+    );
     await expect(page.getByText("we can compare models on your plan"), name).toHaveCount(
       comparesOnlyOwnPlan ? 1 : 0,
     );
@@ -174,8 +182,9 @@ test("ChatGPT Pro ($100) users aren't told to move down to ChatGPT Plus", async 
   await page.goto("/");
   await choose(page, "I pay for", "ChatGPT Pro ($100)");
   await choose(page, "and use", "GPT-6.1 Terra");
-  await expect(page.getByText(/look at .* with Claude Max \(\$100\)/)).toBeVisible();
-  await expect(page.getByText("(Option to consider)")).toBeVisible();
+  await expect(page.getByText("On the main estimates, no option we can compare")).toBeVisible();
+  await expect(page.getByText(/look at/)).toHaveCount(0);
+  await expect(page.getByText("(Option to consider)")).toHaveCount(0);
   await expect(
     page.locator('[data-slot="compared-model"]', { hasText: "ChatGPT Plus ($20)" }),
   ).toHaveCount(0);
@@ -186,9 +195,16 @@ test("ChatGPT Pro ($100) users see a better model on their own plan", async ({ p
   await choose(page, "I pay for", "ChatGPT Pro ($100)");
   await choose(page, "and use", "GPT-6.2 Astra");
   await page.getByRole("button", { name: "low", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep ChatGPT Pro ($100).");
-  await expect(page.getByText("Use GPT-6.2 Sol at medium.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Use GPT-6.2 Sol at medium on your plan.",
+  );
   await expect(page.getByText("about 1.6x the usage")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "On your plan", exact: true })).toBeVisible();
+  const ownRows = page.locator('[data-slot="compared-model"]', { hasText: "ChatGPT Pro ($100)" });
+  await expect(ownRows.nth(0)).toContainText("GPT-6.2 Sol at medium (Best on your plan)");
+  await expect(ownRows.nth(0)).toContainText("about 1.6x your usage now");
+  await expect(ownRows.nth(1)).toContainText("GPT-6.2 Astra at low (You now)");
+  await expect(ownRows.nth(1)).toContainText("Usage: your usage now");
   await expect(page.getByText("we can compare models on your plan")).toBeVisible();
 });
 

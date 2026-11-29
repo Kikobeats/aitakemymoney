@@ -163,7 +163,7 @@ test("a plan with an unknown limit never leads to a cheaper plan from the same c
     models: [mine, other],
   };
   const result = recommend(catalog, { plan, model: other, run: other.runs[0] });
-  assert.deepEqual([result.kind, result.pick?.plan.id], ["unknown", "my-plan"]);
+  assert.deepEqual([result.kind, result.pick], ["unknown", undefined]);
 
   for (const setup of allSetups(CATALOG).filter((entry) => !entry.plan.usage)) {
     const { pick } = recommend(CATALOG, setup);
@@ -222,9 +222,9 @@ test("every setup follows the published rule, and following a switch leads to st
         .map(({ run }) => run.costPerTask);
       const lowestCost = Math.min(...samePlanCosts);
       if (setup.run.costPerTask / lowestCost >= 1.1) {
-        assert.ok(result.kind === "switch" && result.pick.plan === setup.plan, name);
+        assert.ok(result.kind === "same-plan" && result.pick.plan === setup.plan, name);
         assert.equal(result.pick.run.costPerTask, lowestCost, name);
-        assert.notEqual(recommend(CATALOG, result.pick).kind, "switch", name);
+        assert.equal(recommend(CATALOG, result.pick).kind, "unknown", name);
       } else assert.equal(result.kind, "unknown", name);
       continue;
     }
@@ -268,24 +268,63 @@ test("the comparison shows affordable matches, the current setup and the pick on
   }
 });
 
-test("lists exactly the unknown plans that could win while giving less than bigger plans", () => {
-  const largestPossibleUsage = (plan: Plan) => {
-    const biggerPlanValues = PLANS.flatMap(({ lab, price, usage }) =>
-      lab === plan.lab && price > plan.price && usage ? [usage.main.monthlyApiValue] : [],
-    );
-    const monthlyApiValue = Math.min(1e12, ...biggerPlanValues.map((value) => value * 0.9999));
+test("lists exactly the unknown plans that could win with every plan in order", () => {
+  const usageOf = (monthlyApiValue: number) => {
     const estimate = { monthlyApiValue, source: SOURCE };
     return { low: estimate, main: estimate, high: estimate };
+  };
+  const bestCaseFor = (target: Plan, currentPlan: Plan) => {
+    const isBigger = ({ lab, price }: Plan) => lab === target.lab && price > target.price;
+    const knownLimits = PLANS.flatMap((plan) =>
+      isBigger(plan) && plan.usage ? [plan.usage.main.monthlyApiValue] : [],
+    );
+    const limit = Math.min(1e12, ...knownLimits) * 0.9999;
+    return PLANS.map((plan) => {
+      if (plan === target) return { ...plan, usage: usageOf(limit * 0.9999) };
+      const isBiggerUnknown = !plan.usage && plan !== currentPlan && isBigger(plan);
+      return isBiggerUnknown ? { ...plan, usage: usageOf(limit) } : plan;
+    });
   };
 
   for (const setup of allSetups(CATALOG)) {
     const listed = plansNotCompared(CATALOG, setup);
     for (const plan of PLANS.filter((entry) => !entry.usage && entry !== setup.plan)) {
-      const usage = largestPossibleUsage(plan);
-      const plans = PLANS.map((entry) => (entry === plan ? { ...plan, usage } : entry));
-      const couldWin = recommend({ plans, models: MODELS }, setup).pick?.plan.id === plan.id;
+      const result = recommend({ plans: bestCaseFor(plan, setup.plan), models: MODELS }, setup);
+      const couldWin = result.pick?.plan.id === plan.id;
       assert.equal(listed.includes(plan), couldWin, `${setupLabel(setup)}: ${plan.id}`);
     }
+  }
+});
+
+test("Grok Super isn't listed when the bigger Grok Ultra is within budget", () => {
+  const setup = allSetups(CATALOG).find(
+    (entry) => setupLabel(entry) === "claude-ultra claude-haiku-5-5 low",
+  )!;
+  assert.deepEqual(
+    plansNotCompared(CATALOG, setup).map(({ id }) => id),
+    ["grok-ultra"],
+  );
+});
+
+test("an unknown plan must give more than its smaller plans, so worse options aren't suggested", () => {
+  const plan = createPlan("unknown", "OpenAI", 100);
+  const resultFor = (smallerPlanGives: number) => {
+    const smaller = createPlan("smaller", "OpenAI", 20, { main: smallerPlanGives });
+    const catalog = { plans: [plan, smaller, myPlan], models: [mine, other] };
+    return recommend(catalog, { plan, model: other, run: other.runs[0] });
+  };
+  const ruledOut = resultFor(95);
+  assert.ok(ruledOut.kind === "unknown" && ruledOut.isRuledOut);
+  assert.equal(ruledOut.pick, undefined);
+  const possible = resultFor(90);
+  assert.ok(possible.kind === "unknown" && !possible.isRuledOut);
+  assert.equal(possible.pick?.plan, myPlan);
+
+  for (const effort of ["medium", "high"]) {
+    const setup = allSetups(CATALOG).find(
+      (entry) => setupLabel(entry) === `chatgpt-pro-100 gpt-6-1-terra ${effort}`,
+    )!;
+    assert.equal(recommend(CATALOG, setup).pick, undefined, effort);
   }
 });
 
@@ -351,7 +390,7 @@ test("models on a plan with an unknown limit are compared by task cost", () => {
   };
 
   const result = resultFor(0.5);
-  assert.ok(result.kind === "switch" && result.usageRatio === 2 && !result.isUncertain);
+  assert.ok(result.kind === "same-plan" && result.usageRatio === 2);
   assert.deepEqual([result.pick.plan, result.pick.model.id], [plan, "better"]);
   assert.equal(resultFor(0.95).kind, "unknown");
   assert.equal(resultFor(0.5, { score: 49 }).kind, "unknown");
@@ -362,7 +401,7 @@ test("ChatGPT Pro ($100) users see better models on their own plan", () => {
   const pickFor = (label: string) => {
     const setup = allSetups(CATALOG).find((entry) => setupLabel(entry) === label)!;
     const result = recommend(CATALOG, setup);
-    return result.kind === "switch"
+    return result.kind === "same-plan"
       ? [setupLabel(result.pick), result.usageRatio.toFixed(2)]
       : result.kind;
   };
@@ -389,7 +428,7 @@ test("describes speed, savings, usage and accuracy", () => {
     const model = createModel("other", "OpenAI", { minutesPerTask });
     const plan = createPlan("other-plan", "OpenAI", price);
     const pick = { plan, model, run: model.runs[0] };
-    return describeSwitch(current, { kind: "switch", pick, usageRatio: 4.2, isUncertain: false });
+    return describeSwitch(current, { pick, usageRatio: 4.2 });
   };
   assert.equal(describe(1.5), "It's 85% faster and gives you about 4.2x the usage.");
   assert.equal(describe(5.652), "It's 43% faster and gives you about 4.2x the usage.");

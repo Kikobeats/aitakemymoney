@@ -47,7 +47,10 @@ export const describeSpeed = (current: Run, next: Run) => compareSpeed(current, 
 
 export const describeSwitch = (
   current: Setup,
-  { pick, usageRatio }: Extract<Recommendation, { kind: "switch" }>,
+  { pick, usageRatio }: Pick<
+    Extract<Recommendation, { kind: "switch" }>,
+    "pick" | "usageRatio"
+  >,
 ) => {
   const { text, isSlower } = compareSpeed(current.run, pick.run);
   const savings = current.plan.price - pick.plan.price;
