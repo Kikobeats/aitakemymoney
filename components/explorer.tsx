@@ -11,6 +11,7 @@ import {
   describeSpeed,
   describeSwitch,
   formatAccuracy,
+  formatTasks,
   planLabel,
   runLabel,
 } from "@/lib/format";
@@ -40,6 +41,11 @@ const PICK_LABELS = {
   unknown: "Option to consider",
 };
 
+const describeOption = (current: Setup, pick: Setup) =>
+  pick.plan === current.plan
+    ? `Consider ${runLabel(pick)} on your plan.`
+    : `If you're open to switching, look at ${runLabel(pick)} with ${planLabel(pick.plan)}.`;
+
 const getAnswer = (current: Setup, { kind, pick }: Recommendation) => {
   if (kind === "same-plan") {
     return { headline: `Use ${runLabel(pick)} on your plan.`, action: undefined };
@@ -49,9 +55,7 @@ const getAnswer = (current: Setup, { kind, pick }: Recommendation) => {
       headline: current.plan.usage
         ? `Usage unknown for ${current.model.name}.`
         : `Usage limit unknown for ${planLabel(current.plan)}.`,
-      action:
-        pick &&
-        `If you're open to switching, look at ${runLabel(pick)} with ${planLabel(pick.plan)}.`,
+      action: pick && describeOption(current, pick),
     };
   }
   if (kind === "stay") {
@@ -69,12 +73,25 @@ const getAnswer = (current: Setup, { kind, pick }: Recommendation) => {
   };
 };
 
+function CloseCall({ rival }: { rival: Setup | undefined }) {
+  if (!rival) return null;
+  return (
+    <p className="text-base">
+      <strong>Close call:</strong> with other usage estimates, {planLabel(rival.plan)} with{" "}
+      {runLabel(rival)} could give you at least {MIN_USAGE_GAIN_PERCENT}% more usage than this.
+    </p>
+  );
+}
+
 function Reason({ current, recommendation }: VerdictProps) {
   if (recommendation.kind === "same-plan") {
     return (
       <>
         <p>{describeSwitch(current, recommendation)}</p>
         <p>{describeAccuracy(current.run, recommendation.pick.run)}</p>
+        <p className="text-base">
+          The usage gain is estimated from what each task costs through the API.
+        </p>
         <p className="text-base">
           <strong>Usage limit unknown for {planLabel(current.plan)}:</strong> we can compare models
           on your plan, but we can&apos;t tell if another plan would give you more usage.
@@ -94,6 +111,7 @@ function Reason({ current, recommendation }: VerdictProps) {
             same usage or less.
           </p>
         )}
+        <CloseCall rival={recommendation.closeRival} />
       </>
     );
   }
@@ -106,32 +124,34 @@ function Reason({ current, recommendation }: VerdictProps) {
           least {MIN_USAGE_GAIN_PERCENT}% more usage. Your coding accuracy is{" "}
           {formatAccuracy(current.run.codingAccuracy)}.
         </p>
-        {recommendation.closeRival && (
-          <p className="text-base">
-            <strong>Close call:</strong> with other usage estimates,{" "}
-            {planLabel(recommendation.closeRival.plan)} with {runLabel(recommendation.closeRival)}{" "}
-            could give you at least {MIN_USAGE_GAIN_PERCENT}% more usage.
-          </p>
-        )}
+        <CloseCall rival={recommendation.closeRival} />
       </>
     );
   }
 
-  if (recommendation.isRuledOut) {
+  if (recommendation.minimum) {
+    const { plan, tasks } = recommendation.minimum;
     return (
-      <p>
-        On the main estimates, no option we can compare gives you at least {MIN_USAGE_GAIN_PERCENT}%
-        more usage, because your plan gives more than the smaller ones from the same company. This
-        is uncertain because we found no reliable estimate for your plan.
-      </p>
+      <>
+        <p>
+          On the main estimates, no option we can compare gives you at least{" "}
+          {MIN_USAGE_GAIN_PERCENT}% more usage.
+        </p>
+        <p className="text-base">
+          {planLabel(plan)} gives about {formatTasks(tasks)} tasks a month with{" "}
+          {runLabel(current)}, and your plan gives more than that. This could change with other{" "}
+          {plan.name} estimates, and we found no reliable estimate for your plan.
+        </p>
+      </>
     );
   }
 
   return (
     <>
       <p>
-        We can&apos;t tell if another plan would give you more usage, because we found no reliable
-        estimate for your setup.
+        {recommendation.pick?.plan === current.plan
+          ? `We can't compare its usage with ${current.model.name}, because we found no reliable estimate for ${current.model.name}.`
+          : "We can't tell if another plan would give you more usage, because we found no reliable estimate for your setup."}
       </p>
       {recommendation.pick && (
         <p>
@@ -146,8 +166,9 @@ function Reason({ current, recommendation }: VerdictProps) {
 function Verdict({ current, recommendation }: VerdictProps) {
   const { pick } = recommendation;
   const notCompared = plansNotCompared(CATALOG, current);
+  const minimumPlan = recommendation.kind === "unknown" ? recommendation.minimum?.plan : undefined;
   const warnings = new Set(
-    [current.plan, pick?.plan].flatMap((plan) => plan?.usage?.warning ?? []),
+    [current.plan, pick?.plan, minimumPlan].flatMap((plan) => plan?.usage?.warning ?? []),
   );
   const { headline, action } = getAnswer(current, recommendation);
 
@@ -206,7 +227,7 @@ export function Explorer() {
         <p className="mt-2 mb-8 max-w-2xl text-muted-foreground">
           {hasOtherOptions
             ? `The other options match or beat ${runLabel(current)} on overall score and coding accuracy.`
-            : `No option we can compare matches or beats ${runLabel(current)} on overall score and coding accuracy.`}{" "}
+            : `No other model we can compare matches or beats ${runLabel(current)} on overall score and coding accuracy.`}{" "}
           Tasks/mo is the estimated number of tasks a month if you use your whole limit on one
           model.
         </p>

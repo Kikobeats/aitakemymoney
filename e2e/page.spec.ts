@@ -5,7 +5,9 @@ import { describeAccuracy, describeSwitch, planLabel, runLabel } from "../lib/fo
 import { MODELS } from "../lib/models";
 import { PLANS } from "../lib/plans";
 import { budgetPicks } from "../lib/top";
+import { EXPECTED_CLOSE_CALLS } from "../test/expected-close-calls";
 import {
+  allSetups,
   comparedSetups,
   modelsInPlan,
   monthlyTasks,
@@ -15,6 +17,8 @@ import {
 } from "../lib/value";
 
 const MIN_BAR_WIDTH = 2;
+
+const setupKey = ({ plan, model, run }: Setup) => `${plan.id} ${model.id} ${run.effort}`;
 
 const select = (page: Page, label: string) => page.getByRole("combobox", { name: label });
 
@@ -85,13 +89,20 @@ test("every setup shows the right answer, reason and comparison without errors",
 
     const isUncertain = result.kind === "switch" && result.isUncertain;
     await expect(page.getByText("This one is uncertain."), name).toHaveCount(isUncertain ? 1 : 0);
-    const hasCloseCall = result.kind === "stay" && result.closeRival;
-    await expect(page.getByText("Close call:"), name).toHaveCount(hasCloseCall ? 1 : 0);
+    const rivalLabel = EXPECTED_CLOSE_CALLS[setupKey(setup)];
+    await expect(page.getByText("Close call:"), name).toHaveCount(rivalLabel ? 1 : 0);
+    if (rivalLabel) {
+      const rival = allSetups(CATALOG).find((entry) => setupKey(entry) === rivalLabel)!;
+      await expect(page.getByText("Close call:").locator(".."), name).toContainText(
+        `${planLabel(rival.plan)} with ${runLabel(rival)} could give you`,
+      );
+    }
     const comparesOnlyOwnPlan = result.kind === "same-plan";
     await expect(page.getByText("(Best on your plan)"), name).toHaveCount(
       comparesOnlyOwnPlan ? 1 : 0,
     );
-    const isRuledOut = result.kind === "unknown" && result.isRuledOut;
+    const ruledOutBy = result.kind === "unknown" ? result.minimum?.plan : undefined;
+    const isRuledOut = ruledOutBy !== undefined;
     await expect(page.getByText("On the main estimates, no option"), name).toHaveCount(
       isRuledOut ? 1 : 0,
     );
@@ -101,7 +112,11 @@ test("every setup shows the right answer, reason and comparison without errors",
     const consideredPlans = result.pick ? [setup.plan, result.pick.plan] : [setup.plan];
     const notCompared = plansNotCompared(CATALOG, setup);
     await expect(page.getByText("Not compared:"), name).toHaveCount(notCompared.length ? 1 : 0);
-    const warnings = new Set(consideredPlans.flatMap(({ usage }) => usage?.warning ?? []));
+    const warnings = new Set(
+      [...consideredPlans, ...(ruledOutBy ? [ruledOutBy] : [])].flatMap(
+        ({ usage }) => usage?.warning ?? [],
+      ),
+    );
     await expect(page.getByText("Rough estimate:"), name).toHaveCount(warnings.size);
     await expect(page.getByText("(Best pick)"), name).toHaveCount(
       result.kind === "switch" ? 1 : 0,
@@ -183,6 +198,8 @@ test("ChatGPT Pro ($100) users aren't told to move down to ChatGPT Plus", async 
   await choose(page, "I pay for", "ChatGPT Pro ($100)");
   await choose(page, "and use", "GPT-6.1 Terra");
   await expect(page.getByText("On the main estimates, no option we can compare")).toBeVisible();
+  await expect(page.getByText("ChatGPT Plus ($20) gives about 1,130 tasks a month")).toBeVisible();
+  await expect(page.getByText("only 5 accounts")).toBeVisible();
   await expect(page.getByText(/look at/)).toHaveCount(0);
   await expect(page.getByText("(Option to consider)")).toHaveCount(0);
   await expect(
@@ -218,6 +235,39 @@ test("Claude Max with Haiku at low doesn't list ChatGPT Pro ($100)", async ({ pa
   await expect(note).not.toContainText("ChatGPT Pro");
 });
 
+test("a better effort isn't hidden by the message about other models", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, "I pay for", "ChatGPT Pro ($200)");
+  await choose(page, "and use", "GPT-6.2 Astra");
+  await page.getByRole("button", { name: "high", exact: true }).click();
+  await expect(page.getByText("No other model we can compare matches or beats")).toBeVisible();
+  await expect(page.getByText("No option we can compare matches or beats")).toHaveCount(0);
+});
+
+test("changing only the model still shows a close call", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, "I pay for", "Google AI Ultra ($100)");
+  await choose(page, "and use", "Gemini 4 Carbon");
+  await page.getByRole("button", { name: "low", exact: true }).click();
+  await expect(page.getByText("Use Gemini 4 Neon at medium.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Close call:").locator("..")).toContainText(
+    "Claude Max ($100) with Claude Opus 5.5 at xhigh",
+  );
+});
+
+test("Fable users aren't told to switch to the plan they have", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, "I pay for", "Claude Max ($100)");
+  await choose(page, "and use", "Claude Fable 5.2");
+  await page.getByRole("button", { name: "medium", exact: true }).click();
+  await expect(
+    page.getByText("Consider Claude Opus 5.5 at xhigh on your plan.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("If you're open to switching")).toHaveCount(0);
+  await expect(page.getByText("We can't compare its usage with Claude Fable 5.2")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "On your plan", exact: true })).toBeVisible();
+});
+
 test("a close result shows the plan that could be better", async ({ page }) => {
   await page.goto("/");
   await choose(page, "I pay for", "Google AI Ultra ($100)");
@@ -227,7 +277,7 @@ test("a close result shows the plan that could be better", async ({ page }) => {
     "Keep Google AI Ultra ($100).",
   );
   await expect(page.getByText("Close call:").locator("..")).toContainText(
-    "Claude Max ($100) with Claude Opus 5.5 at medium could give you at least 10% more usage.",
+    "Claude Max ($100) with Claude Opus 5.5 at medium could give you at least 10% more usage than this.",
   );
 });
 
@@ -274,7 +324,7 @@ test("Fable is shown as having unknown usage", async ({ page }) => {
   );
   await expect(page.getByText("Usage: no reliable estimate")).toBeVisible();
   await expect(page.locator('[data-slot="usage-bar"]')).toHaveCount(0);
-  await expect(page.getByText("No option we can compare matches or beats")).toBeVisible();
+  await expect(page.getByText("No other model we can compare matches or beats")).toBeVisible();
   await expect(page.getByText("The other options")).toHaveCount(0);
 });
 

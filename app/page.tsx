@@ -53,9 +53,10 @@ function Method() {
       </ul>
       <p>
         If a pick on another plan has a lowest estimate that doesn&apos;t beat your plan&apos;s
-        highest, we call the recommendation uncertain. If we say to keep your setup, it&apos;s a
-        close call when another plan&apos;s highest estimate would give you at least{" "}
-        {MIN_USAGE_GAIN_PERCENT}% more usage than your plan&apos;s lowest. Smaller plans from your
+        highest, we call the recommendation uncertain. If we say to keep your plan and its limit is
+        known, it&apos;s a close call when another plan&apos;s highest estimate would give you at
+        least {MIN_USAGE_GAIN_PERCENT}% more usage than the lowest estimate for the model we
+        suggest. That option must still match or beat your current score and accuracy. Smaller plans from your
         own company don&apos;t count. If there are several, we show the one with the most usage on
         the main estimates. The low, main and high figures can come from
         different models, dates and methods, so they&apos;re a rough check, not one measured range.
@@ -65,8 +66,10 @@ function Method() {
         Wokey&apos;s site didn&apos;t load when we checked again on {SNAPSHOT.date}, so its figures
         come from a copy we saved earlier that day. Wokey sells pay-as-you-go access, so it may not
         be neutral. BenchLeader&apos;s figures come from{" "}
-        <SourceLink href="https://github.com/Fei2411/real-api-pricing">Real API Pricing</SourceLink>
-        , an open dataset by Fei2411 (MIT license) that partly draws on Awesome Coding Plan (CC BY
+        <SourceLink href="https://github.com/Fei-Craft/real-api-pricing">
+          Real API Pricing
+        </SourceLink>
+        , an open dataset by Fei-Craft (MIT license) that partly draws on Awesome Coding Plan (CC BY
         4.0). It uses company statements, measured usage and some calculated values. BenchLeader
         converts its tokens to dollars, and says to treat the results as upper limits.
       </p>

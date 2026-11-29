@@ -39,12 +39,20 @@ export const givesLessUsage = (plan: Plan, than: Plan) =>
 
 const byMostTasks = (a: Setup, b: Setup) => (monthlyTasks(b) ?? 0) - (monthlyTasks(a) ?? 0);
 
-const minimumMonthlyTasks = ({ plans }: Catalog, { plan, model, run }: Setup) => {
-  if (MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return 0;
-  const smallerPlanValues = plans.flatMap((smaller) =>
-    smaller.usage && givesLessUsage(smaller, plan) ? [smaller.usage.main.monthlyApiValue] : [],
-  );
-  return Math.max(0, ...smallerPlanValues) / run.costPerTask;
+type MinimumUsage = { plan: Plan; tasks: number };
+
+const findMinimumUsage = (
+  { plans }: Catalog,
+  { plan, model, run }: Setup,
+): MinimumUsage | undefined => {
+  if (MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
+  return plans
+    .flatMap((smaller) =>
+      smaller.usage && givesLessUsage(smaller, plan)
+        ? [{ plan: smaller, tasks: smaller.usage.main.monthlyApiValue / run.costPerTask }]
+        : [],
+    )
+    .sort((a, b) => b.tasks - a.tasks)[0];
 };
 
 const isAtLeastAsGood = (run: Run, current: Run) =>
@@ -61,33 +69,45 @@ const affordableMatches = (catalog: Catalog, { plan, run: current }: Setup) =>
     )
     .sort(byMostTasks);
 
-const cheapestMatchOnUnknownPlan = (
+const matchesOnUnknownPlan = (
   { models }: Catalog,
   { plan, model: currentModel, run: current }: Setup,
-): Setup | undefined => {
-  if (plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(currentModel.id)) return undefined;
+): Setup[] => {
+  if (plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(currentModel.id)) return [];
   return modelsInPlan(models, plan)
     .filter(({ id }) => !MODELS_WITH_UNKNOWN_USAGE.has(id))
     .flatMap((model) => model.runs.map((run) => ({ plan, model, run })))
     .filter(({ run }) => isAtLeastAsGood(run, current))
-    .sort((a, b) => a.run.costPerTask - b.run.costPerTask)[0];
+    .sort((a, b) => a.run.costPerTask - b.run.costPerTask);
 };
 
-const findCloseRival = (matches: Setup[], current: Setup) => {
-  const currentLow = monthlyTasks(current, "low")!;
+export const comparableMatches = (catalog: Catalog, current: Setup) =>
+  [...matchesOnUnknownPlan(catalog, current), ...affordableMatches(catalog, current)].filter(
+    (match) => !isSameSetup(match, current),
+  );
+
+const findCloseRival = (matches: Setup[], kept: Setup) => {
+  const keptLow = monthlyTasks(kept, "low")!;
   return matches.find(
     (match) =>
-      match.plan !== current.plan &&
-      !givesLessUsage(match.plan, current.plan) &&
-      monthlyTasks(match, "high")! / currentLow >= MIN_USAGE_RATIO,
+      match.plan !== kept.plan &&
+      !givesLessUsage(match.plan, kept.plan) &&
+      monthlyTasks(match, "high")! / keptLow >= MIN_USAGE_RATIO,
   );
 };
 
 export type Recommendation =
   | { kind: "stay"; pick: Setup; closeRival: Setup | undefined }
-  | { kind: "switch"; pick: Setup; usageRatio: number; isUncertain: boolean }
+  | {
+      kind: "switch";
+      pick: Setup;
+      usageRatio: number;
+      isUncertain: boolean;
+      closeRival: Setup | undefined;
+    }
   | { kind: "same-plan"; pick: Setup; usageRatio: number }
-  | { kind: "unknown"; pick: Setup | undefined; isRuledOut: boolean };
+  | { kind: "unknown"; pick: Setup; minimum?: undefined }
+  | { kind: "unknown"; pick: undefined; minimum: MinimumUsage | undefined };
 
 export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
   const currentTasks = monthlyTasks(current);
@@ -95,15 +115,18 @@ export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
   const [best] = matches;
 
   if (currentTasks === undefined) {
-    const samePlan = cheapestMatchOnUnknownPlan(catalog, current);
+    const [samePlan] = matchesOnUnknownPlan(catalog, current);
     const samePlanRatio = samePlan ? current.run.costPerTask / samePlan.run.costPerTask : 0;
     if (samePlan && samePlanRatio >= MIN_USAGE_RATIO) {
       return { kind: "same-plan", pick: samePlan, usageRatio: samePlanRatio };
     }
 
-    const minimumTasks = minimumMonthlyTasks(catalog, current);
-    const isRuledOut = best !== undefined && monthlyTasks(best)! / minimumTasks <= MIN_USAGE_RATIO;
-    return { kind: "unknown", pick: isRuledOut ? undefined : best, isRuledOut };
+    if (!best) return { kind: "unknown", pick: undefined, minimum: undefined };
+    const minimum = findMinimumUsage(catalog, current);
+    const isRuledOut = minimum && monthlyTasks(best)! / minimum.tasks <= MIN_USAGE_RATIO;
+    return isRuledOut
+      ? { kind: "unknown", pick: undefined, minimum }
+      : { kind: "unknown", pick: best };
   }
 
   const usageRatio = monthlyTasks(best)! / currentTasks;
@@ -111,12 +134,13 @@ export const recommend = (catalog: Catalog, current: Setup): Recommendation => {
     return { kind: "stay", pick: current, closeRival: findCloseRival(matches, current) };
   }
 
+  const changesPlan = best.plan !== current.plan;
   return {
     kind: "switch",
     pick: best,
     usageRatio,
-    isUncertain:
-      best.plan !== current.plan && monthlyTasks(best, "low")! <= monthlyTasks(current, "high")!,
+    isUncertain: changesPlan && monthlyTasks(best, "low")! <= monthlyTasks(current, "high")!,
+    closeRival: changesPlan ? undefined : findCloseRival(matches, best),
   };
 };
 
@@ -129,8 +153,14 @@ export const comparedSetups = (catalog: Catalog, current: Setup, pick: Setup | u
   for (const required of [pick, current]) {
     if (required && !shown.some((setup) => isSameSetup(setup, required))) shown.push(required);
   }
+  if (monthlyTasks(current) !== undefined) return shown.sort(byMostTasks);
+
+  const isOtherPlan = (setup: Setup) => Number(setup.plan !== current.plan);
   const hasUsage = (setup: Setup) => Number(monthlyTasks(setup) !== undefined);
-  return shown.sort((a, b) => hasUsage(a) - hasUsage(b) || byMostTasks(a, b));
+  return shown.sort(
+    (a, b) =>
+      isOtherPlan(a) - isOtherPlan(b) || hasUsage(a) - hasUsage(b) || byMostTasks(a, b),
+  );
 };
 
 const monthlyApiValueLimit = (plans: Plan[], plan: Plan) =>
@@ -168,7 +198,7 @@ export const unknownPlansThatCouldWin = (
 export const plansNotCompared = (catalog: Catalog, current: Setup) => {
   const [best] = affordableMatches(catalog, current);
   const bestTasks = best ? monthlyTasks(best)! : 0;
-  const currentTasks = monthlyTasks(current) ?? minimumMonthlyTasks(catalog, current);
+  const currentTasks = monthlyTasks(current) ?? findMinimumUsage(catalog, current)?.tasks ?? 0;
   const minTasksToSwitch = currentTasks * MIN_USAGE_RATIO;
 
   return unknownPlansThatCouldWin(catalog, {

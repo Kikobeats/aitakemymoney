@@ -101,6 +101,21 @@ test("a smaller plan from the same company is never a close rival", () => {
   assert.equal(pick.closeRival, undefined);
 });
 
+test("an unknown plan is listed only if its limit allows more usage than the pick", () => {
+  const unknown = createPlan("xAI", 100);
+  const listedWhenLimitIs = (main: number) => {
+    const plans = [
+      createPlan("OpenAI", 100, [50, 100, 150]),
+      unknown,
+      createPlan("xAI", 200, [main, main, main]),
+    ];
+    const models = [createModel("OpenAI", 50), createModel("xAI", 50)];
+    return budgetPicks({ plans, models }).find(({ budget }) => budget === 100)!.notCompared;
+  };
+  assert.deepEqual(listedWhenLimitIs(99), []);
+  assert.deepEqual(listedWhenLimitIs(101), [unknown]);
+});
+
 test("plans without an estimate are listed, never picked, and can't stand alone", () => {
   const unknown = createPlan("xAI", 100);
   const known = createPlan("OpenAI", 100, [1, 1, 1]);

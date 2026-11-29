@@ -17,6 +17,7 @@ import {
   MAX_COMPARED_MODELS,
   allSetups,
   closestRun,
+  comparableMatches,
   comparedSetups,
   isSameSetup,
   modelsInPlan,
@@ -25,6 +26,7 @@ import {
   recommend,
   type Setup,
 } from "../lib/value.ts";
+import { EXPECTED_CLOSE_CALLS } from "./expected-close-calls.ts";
 import { EXPECTED_RECOMMENDATIONS } from "./expected-recommendations.ts";
 
 const SOURCE = { label: "Test", url: "https://example.com" };
@@ -314,10 +316,12 @@ test("an unknown plan must give more than its smaller plans, so worse options ar
     return recommend(catalog, { plan, model: other, run: other.runs[0] });
   };
   const ruledOut = resultFor(95);
-  assert.ok(ruledOut.kind === "unknown" && ruledOut.isRuledOut);
+  assert.ok(ruledOut.kind === "unknown");
+  assert.equal(ruledOut.minimum?.plan.id, "smaller");
+  assert.equal(ruledOut.minimum?.tasks, 95);
   assert.equal(ruledOut.pick, undefined);
   const possible = resultFor(90);
-  assert.ok(possible.kind === "unknown" && !possible.isRuledOut);
+  assert.ok(possible.kind === "unknown" && possible.minimum === undefined);
   assert.equal(possible.pick?.plan, myPlan);
 
   for (const effort of ["medium", "high"]) {
@@ -369,6 +373,123 @@ test("a stay is a close call when another plan's range reaches the 10% minimum",
   assert.equal(rivalFor(110), "other-plan");
 });
 
+test("a close call compares other plans with the pick when only the model changes", () => {
+  const cheaper = createModel("cheaper", "Anthropic", { costPerTask: 0.5 });
+  const resultFor = (high: number) => {
+    const plan = createPlan("other-plan", "OpenAI", 100, { main: 100, high });
+    return recommend({ plans: [myPlan, plan], models: [mine, cheaper, other] }, current);
+  };
+  for (const [high, expected] of [
+    [219.99, undefined],
+    [220, "other-plan"],
+  ] as const) {
+    const result = resultFor(high);
+    assert.ok(result.kind === "switch" && result.pick.plan === myPlan);
+    assert.equal(result.closeRival?.plan.id, expected);
+  }
+});
+
+test("a close call uses your quality minimums, not the pick's", () => {
+  const better = createModel("better", "Anthropic", { costPerTask: 0.5, codingAccuracy: 60 });
+  const plan = createPlan("other-plan", "OpenAI", 100, { main: 100, high: 220 });
+  const result = recommend({ plans: [myPlan, plan], models: [mine, better, other] }, current);
+  assert.ok(result.kind === "switch" && result.closeRival?.model === other);
+});
+
+test("a close call names the rival with the most usage on the main estimates", () => {
+  const plans = [
+    myPlan,
+    createPlan("higher-high", "OpenAI", 100, { main: 90, high: 900 }),
+    createPlan("higher-main", "Google", 100, { main: 100, high: 110 }),
+  ];
+  const google = createModel("google", "Google");
+  const result = recommend({ plans, models: [mine, other, google] }, current);
+  assert.ok(result.kind === "stay" && result.closeRival?.plan.id === "higher-main");
+});
+
+test("the snapshot names the expected rival for every close call", () => {
+  const actual = Object.fromEntries(
+    allSetups(CATALOG).flatMap((setup) => {
+      const result = recommend(CATALOG, setup);
+      const rival = "closeRival" in result ? result.closeRival : undefined;
+      return rival ? [[setupLabel(setup), setupLabel(rival)]] : [];
+    }),
+  );
+  assert.deepEqual(actual, EXPECTED_CLOSE_CALLS);
+});
+
+test("options are ruled out at exactly 10% above the minimum, but not above that", () => {
+  const plan = createPlan("unknown", "OpenAI", 100);
+  const smaller = createPlan("smaller", "OpenAI", 20, { main: 100 });
+  const pickWhenOtherPlanGives = (main: number) => {
+    const known = createPlan("known", "Anthropic", 100, { main });
+    const catalog = { plans: [plan, smaller, known], models: [mine, other] };
+    return recommend(catalog, { plan, model: other, run: other.runs[0] }).pick?.plan.id;
+  };
+  assert.equal(pickWhenOtherPlanGives(110), undefined);
+  assert.equal(pickWhenOtherPlanGives(110.01), "known");
+});
+
+test("an unknown plan's limit uses the main estimate, not the high one", () => {
+  const unknown = createPlan("unknown", "OpenAI", 100);
+  const bigger = createPlan("bigger", "OpenAI", 200, { main: 109, high: 500 });
+  const catalog = { plans: [myPlan, unknown, bigger], models: [mine, other] };
+  assert.deepEqual(plansNotCompared(catalog, current), []);
+});
+
+test("an unknown plan must beat the minimum usage of your own unknown plan", () => {
+  const ownPlan = createPlan("own", "OpenAI", 100);
+  const setup = { plan: ownPlan, model: other, run: other.runs[0] };
+  const unknown = createPlan("unknown", "Google", 100);
+  const listedWhenLimitIs = (main: number) => {
+    const plans = [
+      ownPlan,
+      createPlan("smaller", "OpenAI", 20, { main: 100 }),
+      unknown,
+      createPlan("bigger", "Google", 200, { main }),
+    ];
+    return plansNotCompared({ plans, models: [other, createModel("google", "Google")] }, setup);
+  };
+  assert.deepEqual(listedWhenLimitIs(109), []);
+  assert.deepEqual(listedWhenLimitIs(111), [unknown]);
+});
+
+test("a smaller unknown plan from your own company isn't listed, even with another model", () => {
+  const extra = createModel("extra", "Anthropic", { costPerTask: 0.5 });
+  const ownPlan = { ...myPlan, excludedModels: ["extra"] };
+  const smaller = createPlan("smaller", "Anthropic", 20);
+  const catalog = { plans: [ownPlan, smaller], models: [mine, extra] };
+  assert.deepEqual(plansNotCompared(catalog, { ...current, plan: ownPlan }), []);
+});
+
+test("a result with only your own row never has another model that matches or beats it", () => {
+  for (const setup of allSetups(CATALOG)) {
+    const { pick } = recommend(CATALOG, setup);
+    if (comparedSetups(CATALOG, setup, pick).length > 1) continue;
+    const otherModels = comparableMatches(CATALOG, setup).filter(
+      ({ model }) => model !== setup.model,
+    );
+    assert.deepEqual(otherModels.map(setupLabel), [], setupLabel(setup));
+  }
+});
+
+test("models on your own unknown plan count as comparable", () => {
+  const setup = allSetups(CATALOG).find(
+    (entry) => setupLabel(entry) === "chatgpt-pro-100 gpt-6-2-astra high",
+  )!;
+  const matches = comparableMatches(CATALOG, setup).map(setupLabel);
+  assert.ok(matches.includes("chatgpt-pro-100 gpt-6-2-astra xhigh"));
+});
+
+test("when your usage is unknown, options on your plan come before other plans", () => {
+  for (const setup of allSetups(CATALOG)) {
+    if (monthlyTasks(setup) !== undefined) continue;
+    const { pick } = recommend(CATALOG, setup);
+    const isOwn = comparedSetups(CATALOG, setup, pick).map(({ plan }) => plan === setup.plan);
+    assert.ok(!isOwn.slice(isOwn.indexOf(false)).includes(true) || !isOwn.includes(false));
+  }
+});
+
 test("a smaller plan from the same company is never a close call", () => {
   const smaller = createPlan("smaller", "Anthropic", 20, { main: 50, high: 500 });
   const result = recommend({ plans: [myPlan, smaller], models: [mine] }, current);
@@ -376,7 +497,8 @@ test("a smaller plan from the same company is never a close call", () => {
 
   for (const setup of allSetups(CATALOG)) {
     const recommendation = recommend(CATALOG, setup);
-    if (recommendation.kind !== "stay" || !recommendation.closeRival) continue;
+    if (recommendation.kind !== "stay" && recommendation.kind !== "switch") continue;
+    if (!recommendation.closeRival) continue;
     assert.notEqual(recommendation.closeRival.plan.lab, setup.plan.lab, setupLabel(setup));
   }
 });

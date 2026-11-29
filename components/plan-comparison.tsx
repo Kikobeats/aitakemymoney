@@ -34,9 +34,8 @@ export function PlanComparison({
     return { badge: undefined, color: "bg-muted-foreground/40" };
   };
 
-  const hasUsage = (row: Setup) => monthlyTasks(row) !== undefined;
-  const rowsWithoutUsage = rows.filter((row) => !hasUsage(row));
-  const rowsWithUsage = rows.filter(hasUsage);
+  const ownRows = rows.filter(({ plan }) => plan === current.plan);
+  const otherRows = rows.filter(({ plan }) => plan !== current.plan);
 
   const describeUnknownUsage = (row: Setup) => {
     if (!showRelativeUsage) return "Usage: no reliable estimate";
@@ -83,22 +82,22 @@ export function PlanComparison({
     </ol>
   );
 
-  if (rowsWithoutUsage.length === 0) return renderRows(rows);
+  if (monthlyTasks(current) !== undefined) return renderRows(rows);
 
   return (
     <div className="grid gap-10">
       <div>
         <h3 className="mb-5 font-semibold">
-          {showRelativeUsage ? "On your plan" : "Your setup"}
+          {ownRows.length > 1 ? "On your plan" : "Your setup"}
         </h3>
-        {renderRows(rowsWithoutUsage)}
+        {renderRows(ownRows)}
       </div>
-      {rowsWithUsage.length > 0 && (
+      {otherRows.length > 0 && (
         <div>
           <h3 className="mb-5 font-semibold">
-            Other options (we can&apos;t compare their usage directly with yours)
+            On other plans (we can&apos;t compare their usage directly with yours)
           </h3>
-          {renderRows(rowsWithUsage)}
+          {renderRows(otherRows)}
         </div>
       )}
     </div>
