@@ -22,6 +22,9 @@ export const formatRatio = (ratio: number) =>
 
 export const planLabel = ({ name, price }: Plan) => `${name} ($${price})`;
 
+export const couldBeBetter = (plans: Plan[]) =>
+  `${plans.length === 1 ? "It" : "They"} could be better or worse.`;
+
 export const runLabel = ({ model, run }: Pick<Setup, "model" | "run">) => `${model.name} at ${run.effort}`;
 
 const compareSpeed = (current: Run, next: Run) => {

@@ -87,27 +87,29 @@ export const comparedSetups = (catalog: Catalog, current: Setup, pick: Setup | u
 
 type UnknownPlanOptions = {
   maxPrice: number;
-  consideredPlans: Plan[];
+  currentPlan?: Plan;
   qualifies: (run: Run) => boolean;
 };
 
 export const unknownPlansThatCouldWin = (
   { plans, models }: Catalog,
-  { maxPrice, consideredPlans, qualifies }: UnknownPlanOptions,
-) =>
-  plans.filter(
+  { maxPrice, currentPlan, qualifies }: UnknownPlanOptions,
+) => {
+  const comparedPlans = plans.filter(
+    (plan) => plan === currentPlan || (plan.usage && plan.price <= maxPrice),
+  );
+  return plans.filter(
     (plan) =>
       !plan.usage &&
       plan.price <= maxPrice &&
-      !consideredPlans.some(
-        (considered) => plan === considered || givesLessUsage(plan, considered),
-      ) &&
+      !comparedPlans.some((compared) => plan === compared || givesLessUsage(plan, compared)) &&
       modelsInPlan(models, plan).some(({ runs }) => runs.some(qualifies)),
   );
+};
 
-export const plansNotCompared = (catalog: Catalog, current: Setup, pick: Setup | undefined) =>
+export const plansNotCompared = (catalog: Catalog, current: Setup) =>
   unknownPlansThatCouldWin(catalog, {
     maxPrice: current.plan.price,
-    consideredPlans: pick ? [current.plan, pick.plan] : [current.plan],
+    currentPlan: current.plan,
     qualifies: (run) => isAtLeastAsGood(run, current.run),
   });

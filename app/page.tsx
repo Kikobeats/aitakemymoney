@@ -63,6 +63,9 @@ function Method() {
         roughly because each company has its own API prices and model mix. It also adjusts Claude to
         one fixed mix of usage. Its ChatGPT Pro ($200) figure went from $736 to $1,095 a week between
         November 16 and 23, which it says is within sampling error. We use $736 for the low estimate.
+        We left out its earlier $581 figure, dated November 2, because the limit seems to have gone
+        up on October 29, partway through that week. We inferred that date from BenchLeader and
+        OpenAI.
         We left out SemiAnalysis&apos;s October 5 figure for that plan because OpenAI later canceled
         the lower limit. We convert Wokey&apos;s weekly low figures to months by multiplying by 52 and dividing by 12. BenchLeader has no
         lower estimate for either Google AI Ultra plan, so the check can miss uncertainty there.
@@ -72,8 +75,8 @@ function Method() {
         can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
         If your plan&apos;s limit is unknown, we don&apos;t suggest a cheaper plan from the same
         company. We list a plan as not compared only if one of its models has an overall score and
-        coding accuracy at least as high as yours, and it isn&apos;t a cheaper plan from the same
-        company as your plan or the pick. Google&apos;s plan prices are rounded.
+        coding accuracy at least as high as yours. We leave it out if your plan, or a plan we
+        compared, is a bigger plan from the same company. Google&apos;s plan prices are rounded.
       </p>
       <p>
         Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}
@@ -88,8 +91,13 @@ function Method() {
         <SourceLink href="https://ai.google.dev/gemini-api/docs/pricing">
           Google API pricing
         </SourceLink>
-        , checked {SNAPSHOT.date}). We
-        couldn&apos;t confirm which prices their cost per task uses, so their usage could be wrong.
+        , checked {SNAPSHOT.date}). Their
+        cost per task uses the $20 output price, based on the costs and token counts on the{" "}
+        <SourceLink href="https://artificialanalysis.ai/models/gemini-4-carbon">Carbon</SourceLink>{" "}
+        and{" "}
+        <SourceLink href="https://artificialanalysis.ai/models/gemini-4-argon">Argon</SourceLink>{" "}
+        pages. Until December 1, their usage could be higher than we show, which could change some
+        Carbon results. BenchLeader&apos;s $17 Argon estimate seems to use the lower prices.
       </p>
       <p>
         Claude Haiku 5.5 is shown at its price for prompts up to 100,000 tokens. Longer prompts cost

@@ -249,27 +249,37 @@ test("the comparison shows affordable matches, the current setup and the pick on
   }
 });
 
-test("lists only unknown plans that could become the pick with enough usage", () => {
-  const unlimited = { monthlyApiValue: 1e12, source: SOURCE };
-  const unlimitedUsage = { low: unlimited, main: unlimited, high: unlimited };
+test("lists exactly the unknown plans that could win while giving less than bigger plans", () => {
+  const largestPossibleUsage = (plan: Plan, maxPrice: number) => {
+    const biggerPlanValues = PLANS.flatMap(({ lab, price, usage }) =>
+      lab === plan.lab && price > plan.price && price <= maxPrice && usage
+        ? [usage.main.monthlyApiValue]
+        : [],
+    );
+    const monthlyApiValue = Math.min(1e12, ...biggerPlanValues.map((value) => value * 0.9999));
+    const estimate = { monthlyApiValue, source: SOURCE };
+    return { low: estimate, main: estimate, high: estimate };
+  };
 
   for (const setup of allSetups(CATALOG)) {
-    const { pick } = recommend(CATALOG, setup);
-    const listed = plansNotCompared(CATALOG, setup, pick);
-    const name = setupLabel(setup);
-
+    const listed = plansNotCompared(CATALOG, setup);
     for (const plan of PLANS.filter((entry) => !entry.usage && entry !== setup.plan)) {
-      const plans = PLANS.map((entry) =>
-        entry === plan ? { ...plan, usage: unlimitedUsage } : entry,
-      );
+      const usage = largestPossibleUsage(plan, setup.plan.price);
+      const plans = PLANS.map((entry) => (entry === plan ? { ...plan, usage } : entry));
       const couldWin = recommend({ plans, models: MODELS }, setup).pick?.plan.id === plan.id;
-      const isSmallerThanPick = pick?.plan.lab === plan.lab && plan.price < pick.plan.price;
-      assert.equal(
-        listed.includes(plan),
-        couldWin && !isSmallerThanPick,
-        `${name}: ${plan.id}`,
-      );
+      assert.equal(listed.includes(plan), couldWin, `${setupLabel(setup)}: ${plan.id}`);
     }
+  }
+});
+
+test("ChatGPT Pro ($100) isn't listed after ChatGPT Pro ($200) has been compared", () => {
+  for (const effort of ["low", "medium", "high", "xhigh"]) {
+    const setup = allSetups(CATALOG).find(
+      (entry) => setupLabel(entry) === `claude-ultra claude-haiku-5-5 ${effort}`,
+    )!;
+    assert.equal(recommend(CATALOG, setup).kind, "stay");
+    const listed = plansNotCompared(CATALOG, setup).map(({ id }) => id);
+    assert.ok(!listed.includes("chatgpt-pro-100"), effort);
   }
 });
 
@@ -277,7 +287,7 @@ test("the default setup has no unknown plan that could qualify", () => {
   const setup = allSetups(CATALOG).find(
     (entry) => setupLabel(entry) === "claude-ultra claude-opus-5-5 medium",
   )!;
-  assert.deepEqual(plansNotCompared(CATALOG, setup, recommend(CATALOG, setup).pick), []);
+  assert.deepEqual(plansNotCompared(CATALOG, setup), []);
 });
 
 test("describes speed, savings, usage and accuracy", () => {

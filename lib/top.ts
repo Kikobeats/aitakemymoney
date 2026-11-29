@@ -54,7 +54,6 @@ export const budgetPicks = (catalog: Catalog, cutoffPercent?: number): BudgetPic
         ),
         notCompared: unknownPlansThatCouldWin(catalog, {
           maxPrice: budget,
-          consideredPlans: [pick.plan],
           qualifies: ({ codingAccuracy }) => codingAccuracy >= minimum,
         }),
       },

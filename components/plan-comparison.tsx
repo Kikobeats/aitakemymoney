@@ -16,7 +16,7 @@ export function PlanComparison({ current, pick, pickLabel }: PlanComparisonProps
   const highlight = (setup: Setup) => {
     const isCurrent = isSameSetup(setup, current);
     if (pick && isSameSetup(setup, pick)) {
-      return { badge: isCurrent ? "You now, best pick" : pickLabel, color: "bg-(--pick)" };
+      return { badge: isCurrent ? "You now, keep this" : pickLabel, color: "bg-(--pick)" };
     }
     if (isCurrent) return { badge: "You now", color: "bg-foreground" };
     return { badge: undefined, color: "bg-muted-foreground/40" };

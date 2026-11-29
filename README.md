@@ -12,7 +12,7 @@ It then compares the top options by usage and coding accuracy. Speed is shown, b
 
 - **Uncertain:** the pick is on another plan, and its low usage estimate doesn't beat your plan's high estimate.
 - **Rough estimate:** your plan or the pick relies on especially weak usage data.
-- **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. It's listed only if one of its models meets your score and accuracy minimums (or the coding cutoff on `/top`), and it isn't a cheaper plan from the same company as your plan or the pick.
+- **Not compared:** a plan in your price range has no reliable usage estimate. It could be better or worse. It's listed only if one of its models meets your score and accuracy minimums (or the coding cutoff on `/top`), and there's no bigger plan from the same company that's your plan or has already been compared.
 - **Usage unknown:** your own plan or model has no reliable usage estimate, so the page can't tell if another plan would give you more. It still compares speed and coding accuracy. If the plan's limit is unknown, it doesn't suggest a cheaper plan from the same company.
 
 ## Top picks
@@ -73,10 +73,10 @@ New plans and models appear in the dropdowns automatically. To change the starti
 
 ## What the numbers can't tell you
 
-- Usage is a rough guide. It assumes each model uses up its plan's limit in line with its API price, which may not be true. Estimates for the same plan can differ widely. ChatGPT Plus's range is from $65 to $323, and its main estimate comes from only 5 accounts. Wokey's ChatGPT Pro ($200) figure rose from $581 to $1,095 a week between November 2 and 23.
+- Usage is a rough guide. It assumes each model uses up its plan's limit in line with its API price, which may not be true. Estimates for the same plan can differ widely. ChatGPT Plus's range is from $65 to $323, and its main estimate comes from only 5 accounts. Wokey's ChatGPT Pro ($200) figure rose from $736 to $1,095 a week between November 16 and 23, which it says is within sampling error. Its November 2 figure ($581) is left out because the limit seems to have gone up on October 29, partway through that week. That date is inferred from BenchLeader and OpenAI.
 - Task cost and speed cover the whole benchmark, not just coding. Only coding accuracy comes from FrontierCode, because coding-only token counts weren't available for every effort level.
 - Coding accuracy is the average FrontierCode 2.0 score. It checks if a change is good enough to merge. It isn't the share of changes ready to merge, or of your own tasks a model will get right.
 - The match is strict, so an option that's 0.01 points lower on either measure is left out.
 - Some estimates are old or cover former versions of a plan. Neither Google AI Ultra plan has a lower estimate, so the uncertainty check can miss problems there.
 - ChatGPT Pro $100 and the Grok plans have no reliable current estimate, so they're never picked. The Grok plan details come from LimitDex because x.ai blocked the automated check.
-- We couldn't confirm which token prices Artificial Analysis used for Carbon and Argon's cost per task.
+- Carbon and Argon's cost per task uses the $20 output price that starts on December 1, 2026, based on the costs and token counts on their Artificial Analysis pages. Until then, their usage could be higher than shown, which could change some Carbon results.

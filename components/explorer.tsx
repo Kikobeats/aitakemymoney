@@ -6,6 +6,7 @@ import { PlanComparison } from "@/components/plan-comparison";
 import { SetupForm } from "@/components/setup-form";
 import { CATALOG } from "@/lib/catalog";
 import {
+  couldBeBetter,
   describeAccuracy,
   describeSpeed,
   describeSwitch,
@@ -101,7 +102,7 @@ function Reason({ current, recommendation }: VerdictProps) {
 
 function Verdict({ current, recommendation }: VerdictProps) {
   const { pick } = recommendation;
-  const notCompared = plansNotCompared(CATALOG, current, pick);
+  const notCompared = plansNotCompared(CATALOG, current);
   const warnings = new Set(
     [current.plan, pick?.plan].flatMap((plan) => plan?.usage?.warning ?? []),
   );
@@ -124,8 +125,8 @@ function Verdict({ current, recommendation }: VerdictProps) {
       {notCompared.length > 0 && (
         <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">
           <strong className="text-foreground">Not compared:</strong>{" "}
-          {notCompared.map(planLabel).join(", ")}. We found no reliable usage estimates, so they
-          could be better or worse.
+          {notCompared.map(planLabel).join(", ")}. We found no reliable usage estimate.{" "}
+          {couldBeBetter(notCompared)}
         </p>
       )}
     </div>

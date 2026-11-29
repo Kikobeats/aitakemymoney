@@ -4,7 +4,7 @@ import { Bar } from "@/components/bar";
 import { PageShell } from "@/components/page-shell";
 import { SourceLink } from "@/components/source-link";
 import { CATALOG } from "@/lib/catalog";
-import { formatAccuracy, formatTasks, planLabel, runLabel } from "@/lib/format";
+import { couldBeBetter, formatAccuracy, formatTasks, planLabel, runLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
 import {
   STABLE_CUTOFFS,
@@ -66,7 +66,7 @@ function BudgetResult({ budget, pick, closeRival, notCompared }: BudgetPick) {
         {notCompared.length > 0 && (
           <p className="text-muted-foreground">
             <strong className="text-foreground">Usage limit unknown:</strong>{" "}
-            {notCompared.map(planLabel).join(", ")}. They could be better or worse.
+            {notCompared.map(planLabel).join(", ")}. {couldBeBetter(notCompared)}
           </p>
         )}
         <p className="text-muted-foreground">
@@ -151,7 +151,8 @@ export default function TopPage() {
         same budget picks. Accuracy is the FrontierCode 2.0 score, which checks if code changes are
         good enough to merge. It isn&apos;t the share of changes ready to merge. Usage is a
         rough third-party estimate of tasks a month if you use your whole limit on one model, not a
-        promise from the provider. Fable&apos;s usage is unknown, so it can&apos;t be a budget
+        promise from the provider. Grok 4.7 doesn&apos;t reach the coding cutoff, so its plans
+        aren&apos;t listed. Fable&apos;s usage is unknown, so it can&apos;t be a budget
         pick. Speed covers the whole benchmark, not just coding. Accuracy and
         speed: <SourceLink href={SNAPSHOT.url}>Artificial Analysis</SourceLink>, {SNAPSHOT.date}. See
         &quot;See how we choose and our sources&quot; under Check my plan for how usage is estimated.

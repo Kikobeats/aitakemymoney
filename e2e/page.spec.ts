@@ -85,12 +85,16 @@ test("every setup shows the right answer, reason and comparison without errors",
     const isUncertain = result.kind === "switch" && result.isUncertain;
     await expect(page.getByText("This one is uncertain."), name).toHaveCount(isUncertain ? 1 : 0);
     const consideredPlans = result.pick ? [setup.plan, result.pick.plan] : [setup.plan];
-    const notCompared = plansNotCompared(CATALOG, setup, result.pick);
+    const notCompared = plansNotCompared(CATALOG, setup);
     await expect(page.getByText("Not compared:"), name).toHaveCount(notCompared.length ? 1 : 0);
     const warnings = new Set(consideredPlans.flatMap(({ usage }) => usage?.warning ?? []));
     await expect(page.getByText("Rough estimate:"), name).toHaveCount(warnings.size);
-    const showsBestPick = result.kind === "unknown" ? 0 : 1;
-    await expect(page.getByText(/best pick\)/i), name).toHaveCount(showsBestPick);
+    await expect(page.getByText("(Best pick)"), name).toHaveCount(
+      result.kind === "switch" ? 1 : 0,
+    );
+    await expect(page.getByText("(You now, keep this)"), name).toHaveCount(
+      result.kind === "stay" ? 1 : 0,
+    );
     const rows = comparedSetups(CATALOG, setup, result.pick);
     await expect(page.locator('[data-slot="compared-model"]'), name).toHaveCount(rows.length);
     await expect(page.locator('[data-slot="usage-bar"]'), name).toHaveCount(
@@ -246,8 +250,11 @@ for (const width of [375, 1280]) {
     await expect(picks.nth(2)).toContainText("14 accounts and rose 49%");
     await expect(picks.nth(2)).not.toContainText("ChatGPT Pro ($100)");
     await expect(picks.nth(1)).toContainText("ChatGPT Plus ($20) with GPT-6.2 Sol at medium");
-    await expect(picks.nth(1)).toContainText("Usage limit unknown: ChatGPT Pro ($100).");
+    await expect(picks.nth(1)).toContainText(
+      "Usage limit unknown: ChatGPT Pro ($100). It could be better or worse.",
+    );
     await expect(picks.getByText("Grok")).toHaveCount(0);
+    await expect(page.getByText("Grok 4.7 doesn't reach")).toBeVisible();
 
     const awards = page.locator('[data-slot="award"]');
     await expect(awards.nth(0)).toContainText("Claude Fable 5.2 at high");
