@@ -16,3 +16,19 @@ test("search and social metadata use the same title, description and URL", () =>
     assert.equal(card?.description, page.description);
   }
 });
+
+test("a shared setup keeps its own link and image, but search engines use the homepage", () => {
+  const image = { url: "/image.png", alt: "Alt", type: "image/png", width: 1200, height: 630 };
+  const { alternates, openGraph, twitter } = createMetadata({
+    title: "Title",
+    description: "Description",
+    path: "/",
+    sharePath: "/?plan=claude-pro",
+    image,
+  });
+
+  assert.equal(alternates?.canonical, "/");
+  assert.equal(openGraph?.url, "/?plan=claude-pro");
+  assert.deepEqual(openGraph?.images, [image]);
+  assert.deepEqual(twitter?.images, [image]);
+});

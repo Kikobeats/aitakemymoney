@@ -5,12 +5,11 @@ import { render } from "takumi-js";
 
 import { LabMark } from "@/components/lab-mark";
 
-import { formatAccuracy, formatRatio, planLabel, runLabel } from "./format";
+import { formatAccuracy, formatRatio, formatScore, planLabel, runLabel } from "./format";
 import { THEME_COLOR } from "./metadata";
+import type { CardTone } from "./setup-preview";
+import { SOCIAL_IMAGE_SIZE, SOCIAL_IMAGE_TYPE } from "./social-image-format";
 import { monthlyTasks, type Setup } from "./value";
-
-export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 };
-export const SOCIAL_IMAGE_TYPE = "image/png";
 
 const COLORS = {
   background: THEME_COLOR,
@@ -21,6 +20,16 @@ const COLORS = {
   muted: "#8b94a7",
   pick: "#199af5",
 };
+
+const BAR_COLORS: Record<CardTone, string> = {
+  pick: COLORS.pick,
+  current: COLORS.foreground,
+  other: "#4b5260",
+};
+
+const CHARACTER = await readFile(join(process.cwd(), "assets/take-my-money.png"), "base64");
+const CHARACTER_SIZE = { width: 400, height: 225 };
+const HIDDEN_EDGE = 12;
 
 const INTER = {
   name: "Inter",
@@ -34,9 +43,9 @@ const INTER = {
 
 const LOGO_STYLES = `.logo { width: 30px; height: 30px; }`;
 
-type MetricProps = { label: string; value: string; fraction?: number };
+type MetricProps = { label: string; value: string; fraction?: number; color?: string };
 
-function Metric({ label, value, fraction }: MetricProps) {
+function Metric({ label, value, fraction, color }: MetricProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22 }}>
@@ -49,7 +58,7 @@ function Metric({ label, value, fraction }: MetricProps) {
             width: `${fraction * 100}%`,
             height: 12,
             borderRadius: 6,
-            background: COLORS.pick,
+            background: color,
           }}
         />
       )}
@@ -57,16 +66,13 @@ function Metric({ label, value, fraction }: MetricProps) {
   );
 }
 
-type SetupCardProps = {
-  caption?: string;
-  setup: Setup;
-  baselineTasks: number;
-  mostTasks: number;
-};
+type Card = { caption?: string; tone?: CardTone; setup: Setup };
+type SetupCardProps = Card & { allTasks: number[] | undefined };
 
-function SetupCard({ caption, setup, baselineTasks, mostTasks }: SetupCardProps) {
+function SetupCard({ caption, tone = "pick", setup, allTasks }: SetupCardProps) {
   const { plan, run } = setup;
-  const tasks = monthlyTasks(setup)!;
+  const color = BAR_COLORS[tone];
+  const tasks = monthlyTasks(setup);
   return (
     <div
       style={{
@@ -89,17 +95,28 @@ function SetupCard({ caption, setup, baselineTasks, mostTasks }: SetupCardProps)
         <LabMark lab={plan.lab} className="logo" />
         {planLabel(plan)}
       </div>
-      <div style={{ marginTop: 10, color: COLORS.soft, fontSize: 22 }}>{runLabel(setup)}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 24 }}>
-        <Metric
-          label="Work"
-          value={formatRatio(tasks / baselineTasks)}
-          fraction={tasks / mostTasks}
-        />
+      <div style={{ marginTop: 10, color: COLORS.soft, fontSize: 20 }}>{runLabel(setup)}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 20 }}>
+        {allTasks && tasks !== undefined ? (
+          <Metric
+            label="Work"
+            value={formatRatio(tasks / allTasks[0])}
+            fraction={tasks / Math.max(...allTasks)}
+            color={color}
+          />
+        ) : (
+          <Metric
+            label="Overall score"
+            value={formatScore(run.score)}
+            fraction={run.score / 100}
+            color={color}
+          />
+        )}
         <Metric
           label="Accuracy"
           value={formatAccuracy(run.codingAccuracy)}
           fraction={run.codingAccuracy / 100}
+          color={color}
         />
         <Metric label="Time per task" value={`${run.minutesPerTask} min`} />
       </div>
@@ -107,36 +124,76 @@ function SetupCard({ caption, setup, baselineTasks, mostTasks }: SetupCardProps)
   );
 }
 
-type SetupCardsProps = { cards: { caption?: string; setup: Setup }[] };
-
-export function SetupCards({ cards }: SetupCardsProps) {
-  const tasks = cards.map(({ setup }) => monthlyTasks(setup)!);
+export function SetupCards({ cards }: { cards: Card[] }) {
+  const knownTasks = cards.flatMap(({ setup }) => monthlyTasks(setup) ?? []);
+  const allTasks = knownTasks.length === cards.length ? knownTasks : undefined;
   return (
     <div style={{ display: "flex", gap: 20 }}>
       {cards.map((card) => (
         <SetupCard
-          key={`${planLabel(card.setup.plan)} ${card.caption}`}
+          key={`${planLabel(card.setup.plan)} ${runLabel(card.setup)} ${card.caption}`}
           {...card}
-          baselineTasks={tasks[0]}
-          mostTasks={Math.max(...tasks)}
+          allTasks={allTasks}
         />
       ))}
     </div>
   );
 }
 
-export function SocialTitle({ children }: { children: string }) {
+type SocialTitleProps = { fontSize?: number; children: string };
+
+export function SocialTitle({ fontSize = 72, children }: SocialTitleProps) {
   return (
-    <div style={{ fontSize: 72, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
+    <div
+      style={{
+        fontSize,
+        fontWeight: 600,
+        lineHeight: 1.1,
+        letterSpacing: "-0.02em",
+        textWrap: "balance",
+      }}
+    >
       {children}
     </div>
   );
 }
 
-export function SocialSubtitle({ children }: { children: string }) {
+type SocialSubtitleProps = { fontSize?: number; children: string };
+
+export function SocialSubtitle({ fontSize = 30, children }: SocialSubtitleProps) {
   return (
-    <div style={{ marginTop: 20, color: COLORS.soft, fontSize: 30, lineHeight: 1.3 }}>
+    <div style={{ marginTop: fontSize / 1.5, color: COLORS.soft, fontSize, lineHeight: 1.3 }}>
       {children}
+    </div>
+  );
+}
+
+type CharacterHeaderProps = { height: number; children: ReactNode };
+
+export function CharacterHeader({ height, children }: CharacterHeaderProps) {
+  return (
+    <div
+      style={{
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        height,
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", width: 690 }}>{children}</div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt=""
+        src={`data:image/png;base64,${CHARACTER}`}
+        {...CHARACTER_SIZE}
+        style={{
+          position: "absolute",
+          right: 28,
+          bottom: -HIDDEN_EDGE,
+          transform: "scaleX(-1)",
+        }}
+      />
     </div>
   );
 }
@@ -149,7 +206,7 @@ function SocialImage({ children }: { children: ReactNode }) {
         flexDirection: "column",
         width: "100%",
         height: "100%",
-        padding: "56px 56px 0",
+        padding: "48px 56px 0",
         background: COLORS.background,
         color: COLORS.foreground,
         fontFamily: "Inter",
@@ -167,5 +224,8 @@ export const renderSocialImage = async (content: ReactNode) => {
     fonts: [INTER],
     css: LOGO_STYLES,
   });
-  return new Blob([new Uint8Array(png)], { type: SOCIAL_IMAGE_TYPE });
+  return new Uint8Array(png);
 };
+
+export const createImageResponse = (png: Uint8Array<ArrayBuffer>) =>
+  new Response(png, { headers: { "Content-Type": SOCIAL_IMAGE_TYPE } });

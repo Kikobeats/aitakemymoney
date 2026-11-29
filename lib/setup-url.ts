@@ -5,9 +5,10 @@ import { closestRun, modelsInPlan, type Setup } from "./value.ts";
 export const SETUP_PARAMS = ["plan", "model", "effort"] as const;
 
 type SetupParam = (typeof SETUP_PARAMS)[number];
+export type SetupIds = Record<SetupParam, string>;
 type ReadableParams = { get: (name: string) => string | null };
 
-const DEFAULT_IDS: Record<SetupParam, string> = {
+const DEFAULT_IDS: SetupIds = {
   plan: "claude-ultra",
   model: "claude-opus-5-5",
   effort: "medium",

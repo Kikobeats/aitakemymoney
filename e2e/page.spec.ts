@@ -99,6 +99,10 @@ test("a shared link opens its setup, and changes update the link", async ({ page
   await page.goto("/?plan=claude-ultra&model=claude-opus-5-5&effort=max");
   const answer = page.getByRole("heading", { level: 1 });
   await expect(answer).toHaveText("Switch to ChatGPT Pro ($200).");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/setup\/claude-ultra\/claude-opus-5-5\/max\/preview\.png$/,
+  );
 
   await page.getByRole("button", { name: "low", exact: true }).click();
   await expect(page).toHaveURL("/?plan=claude-ultra&model=claude-opus-5-5&effort=low");

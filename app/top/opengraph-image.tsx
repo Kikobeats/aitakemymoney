@@ -2,13 +2,13 @@ import { CATALOG } from "@/lib/catalog";
 import { planLabel, runLabel } from "@/lib/format";
 import { LEVELS } from "@/lib/models";
 import {
+  createImageResponse,
   renderSocialImage,
   SetupCards,
-  SOCIAL_IMAGE_SIZE,
-  SOCIAL_IMAGE_TYPE,
   SocialSubtitle,
   SocialTitle,
 } from "@/lib/social-image";
+import { SOCIAL_IMAGE_SIZE, SOCIAL_IMAGE_TYPE } from "@/lib/social-image-format";
 import { budgetPicks } from "@/lib/top";
 
 const TITLE = "The best AI plans for coding";
@@ -38,5 +38,5 @@ const IMAGE = await renderSocialImage(
 );
 
 export default function Image() {
-  return new Response(IMAGE);
+  return createImageResponse(IMAGE);
 }

@@ -26,7 +26,13 @@ Your choices are saved in the URL, so you can copy it to share them:
 
 `plan` and `model` use the IDs in `lib/plans.ts` and `lib/models.ts`, so changing an ID changes what old links show. Missing or unknown values use the default setup. If the model isn't on the plan, the page uses the plan's first model. If the model doesn't have that effort level, it uses the closest one. The code is in `lib/setup-url.ts`.
 
-Changes replace the current URL, so Back doesn't step through them. The menu links keep the setup, while the site name resets it. The static HTML contains the default setup. For links with a setup, a small inline script in `app/page.tsx` hides it until the right one loads.
+Changes replace the current URL, so Back doesn't step through them. The menu links keep the setup, while the site name resets it.
+
+The build creates a page and social image for every valid setup in `app/setup/[plan]/[model]/[effort]`. When a homepage link has a valid `plan`, `model` and `effort`, the rules in `next.config.ts` load that setup's page without changing the URL. The HTML already contains the right answer, title, description and image, so link previews don't need JavaScript. The rules come from `SETUP_REWRITES` in `lib/setup-pages.ts`, so new plans and models are included automatically.
+
+Each image shows the answer and up to three options, chosen in `lib/setup-preview.ts`. If the current setup's usage is unknown, it shows the overall score instead of work. Next.js may update an image on request after 30 days, so `outputFileTracingIncludes` adds the font and character files to the deployment.
+
+Other links use the homepage and its default preview. If a link has only some setup values, or they don't match, a small inline script in `app/page.tsx` hides the default answer until the right one loads.
 
 ## Top picks
 
@@ -113,11 +119,11 @@ New plans and models appear in the dropdowns automatically. To change the starti
 
 ## Metadata
 
-`createMetadata` in `lib/metadata.ts` sets each page's title, description, canonical link and social tags. Shared setups use the homepage as their canonical link. If the site's address changes, update `SITE_URL` in the same file. If the background color changes, update `THEME_COLOR` there and `--background` in `app/globals.css`.
+`createMetadata` in `lib/metadata.ts` sets each page's title, description, canonical link and social tags. Shared setups use the homepage as their canonical link, but their social cards (`og:url`) keep the setup. If the site's address changes, update `SITE_URL` in the same file. If the background color changes, update `THEME_COLOR` there and `--background` in `app/globals.css`.
 
-Each page's `opengraph-image.tsx` creates a social image that looks like the site. They use [Takumi](https://takumi.kane.tw/docs/) and share cards, colors and a font from `lib/social-image.tsx`. If the site's colors change, update `COLORS` there too. The homepage image compares one option from each company with known usage, based on the default setup. The `/top` image shows the current high-end picks.
+The homepage and `/top` each have an `opengraph-image.tsx`, and setup pages have `preview.png/route.tsx`. They create social images that look like the site. They use [Takumi](https://takumi.kane.tw/docs/) and share cards, colors and a font from `lib/social-image.tsx`. If the site's colors change, update `COLORS` there too. The homepage image compares one option from each company with known usage, based on the default setup. The `/top` image shows the current high-end picks.
 
-The images are created once, during the build. Keep `await renderSocialImage` outside the exported function, or they'll be created on request. `next.config.ts` keeps Takumi's native code (`@takumi-rs/core`) out of the bundle. The Inter font comes from `@fontsource-variable/inter`.
+All of them are created during the build. Keep `await renderSocialImage` outside the exported function in both `opengraph-image.tsx` files, and keep `"use cache"` in the setup image route. Otherwise, they'll be created on request. `next.config.ts` keeps Takumi's native code (`@takumi-rs/core`) out of the bundle. The Inter font comes from `@fontsource-variable/inter`.
 
 ## Text styles
 
