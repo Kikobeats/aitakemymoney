@@ -1,5 +1,11 @@
 import type { Plan } from "./plans.ts";
-import { allSetups, monthlyTasks, type Catalog, type Setup } from "./value.ts";
+import {
+  allSetups,
+  monthlyTasks,
+  plansWithoutEstimate,
+  type Catalog,
+  type Setup,
+} from "./value.ts";
 
 export const STRONG_CODING_PERCENT = 80;
 
@@ -28,9 +34,8 @@ export const budgetPicks = (catalog: Catalog): BudgetPick[] => {
   const budgets = [...new Set(catalog.plans.map(({ price }) => price))].sort((a, b) => a - b);
 
   return budgets.flatMap((budget) => {
-    const affordablePlans = catalog.plans.filter(({ price }) => price <= budget);
     const [pick, ...others] = strongSetups(catalog)
-      .filter(({ plan }) => plan.usage && plan.price <= budget)
+      .filter((setup) => monthlyTasks(setup) !== undefined && setup.plan.price <= budget)
       .sort(compareTasks);
     if (!pick) return [];
 
@@ -42,7 +47,7 @@ export const budgetPicks = (catalog: Catalog): BudgetPick[] => {
         closeRival: others.find(
           (other) => other.plan !== pick.plan && monthlyTasks(other, "high")! >= pickLow,
         ),
-        notCompared: affordablePlans.filter(({ usage }) => !usage),
+        notCompared: plansWithoutEstimate(catalog, budget, [pick.plan]),
       },
     ];
   });

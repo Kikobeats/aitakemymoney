@@ -3,16 +3,20 @@ import { CATALOG } from "@/lib/catalog";
 import { formatAccuracy, formatTasks, planLabel, runLabel } from "@/lib/format";
 import { comparedSetups, isSameSetup, monthlyTasks, type Setup } from "@/lib/value";
 
-type PlanComparisonProps = { current: Setup; pick: Setup | undefined };
+type PlanComparisonProps = {
+  current: Setup;
+  pick: Setup | undefined;
+  pickLabel: string;
+};
 
-export function PlanComparison({ current, pick }: PlanComparisonProps) {
+export function PlanComparison({ current, pick, pickLabel }: PlanComparisonProps) {
   const rows = comparedSetups(CATALOG, current, pick);
   const mostTasks = Math.max(...rows.map((row) => monthlyTasks(row) ?? 0));
 
   const highlight = (setup: Setup) => {
     const isCurrent = isSameSetup(setup, current);
     if (pick && isSameSetup(setup, pick)) {
-      return { badge: isCurrent ? "You now, best pick" : "Best pick", color: "bg-(--pick)" };
+      return { badge: isCurrent ? "You now, best pick" : pickLabel, color: "bg-(--pick)" };
     }
     if (isCurrent) return { badge: "You now", color: "bg-foreground" };
     return { badge: undefined, color: "bg-muted-foreground/40" };
@@ -35,7 +39,7 @@ export function PlanComparison({ current, pick }: PlanComparisonProps) {
                 <p className="text-sm text-muted-foreground">Usage: no reliable estimate</p>
               ) : (
                 <Bar
-                  label="Usage"
+                  label="Tasks/mo"
                   value={`~${formatTasks(tasks)}`}
                   fraction={tasks / mostTasks}
                   color={color}

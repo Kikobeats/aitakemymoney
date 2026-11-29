@@ -6,6 +6,7 @@ import { SourceLink } from "@/components/source-link";
 import { SAME_SPEED_PERCENT, planLabel } from "@/lib/format";
 import { SNAPSHOT } from "@/lib/models";
 import { PLANS } from "@/lib/plans";
+import { MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 const ESTIMATE_LABEL = { main: "used for the pick", low: "low", high: "high" };
 
@@ -15,16 +16,16 @@ function Method() {
       <p>
         We compare plans that cost the same as yours or less. We look for models with an overall
         score and coding accuracy at least as high as yours, then pick the option with the most
-        estimated usage. If nothing gives you
-        more usage, you stay. Speed doesn&apos;t affect the pick. A speed difference of up to{" "}
+        estimated usage. If nothing gives you at least {MIN_USAGE_GAIN_PERCENT}% more usage, you
+        stay. That minimum is our choice. Speed doesn&apos;t affect the pick. A speed difference of up to{" "}
         {SAME_SPEED_PERCENT}% is &quot;about the same speed&quot;. Percentages are rounded.
       </p>
       <p>
         Plans limit usage, but providers don&apos;t publish limits we can compare. We use third-party
         estimates of what a month of each plan would cost at API prices, then divide by the
         model&apos;s API cost per task. This assumes every model uses up the limit in line with its
-        API price, which may not be true. Fable gets half of Claude&apos;s estimate because it can
-        use up to half of the weekly limit. The task cost and speed cover the whole benchmark, not
+        API price, which may not be true. Wokey found that Fable uses up its limit faster than
+        that, so we treat its usage as unknown and don&apos;t pick it for usage. The task cost and speed cover the whole benchmark, not
         just coding. Treat usage as a rough guide.
       </p>
       <ul className="grid gap-3">
@@ -51,13 +52,25 @@ function Method() {
         )}
       </ul>
       <p>
-        If the pick&apos;s lowest estimate doesn&apos;t beat your plan&apos;s highest, we call the
-        recommendation uncertain. We found only one estimate for each Google plan, so this check can
-        miss uncertainty there. SemiAnalysis measured ChatGPT Pro $200 before OpenAI restored its
-        limit on October 29, and BenchLeader&apos;s figure is for a former version of that plan.
+        If a pick on another plan has a lowest estimate that doesn&apos;t beat your plan&apos;s
+        highest, we call the recommendation uncertain. The low, main and high figures can come from
+        different models, dates and methods, so they&apos;re a rough check, not one measured range.
+        Some cover only one model, and one covers a former plan.
+      </p>
+      <p>
         Wokey measures real accounts: 134 for Claude Pro, 14 for Claude Max, 56 for Claude Ultra, 5
-        for ChatGPT Plus and 14 for ChatGPT Pro $200. We found no reliable current estimate for
-        ChatGPT Pro $100 or the Grok plans, so we can&apos;t pick them.
+        for ChatGPT Plus and 14 for ChatGPT Pro ($200). It adjusts Claude to one fixed mix of usage,
+        but not ChatGPT, so it says the dollar figures compare only roughly. Its ChatGPT Pro ($200)
+        figure went from $581 to $736 to $1,095 a week between November 2 and 23. We convert its
+        weekly low figures to months by multiplying by 52 and dividing by 12. BenchLeader has no
+        lower estimate for either Google AI Ultra plan, so the check can miss uncertainty there.
+      </p>
+      <p>
+        We found no reliable current estimate for ChatGPT Pro ($100) or the Grok plans, so we
+        can&apos;t pick them. Each company&apos;s cheaper plans give less usage than its bigger ones.
+        If your plan&apos;s limit is unknown, we don&apos;t suggest a cheaper plan from the same
+        company. We also don&apos;t list a plan as not compared if it gives less usage than your plan
+        or the pick. Google&apos;s plan prices are rounded.
       </p>
       <p>
         Scores, coding accuracy, costs, times, release dates and token prices come from the{" "}

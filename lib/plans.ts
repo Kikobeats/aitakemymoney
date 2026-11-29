@@ -4,7 +4,12 @@ type Source = { label: string; url: string };
 
 export type UsageEstimate = { monthlyApiValue: number; source: Source };
 
-export type Usage = { main: UsageEstimate; low: UsageEstimate; high: UsageEstimate };
+export type Usage = {
+  main: UsageEstimate;
+  low: UsageEstimate;
+  high: UsageEstimate;
+  warning?: string;
+};
 
 export type Plan = {
   id: string;
@@ -41,12 +46,16 @@ const WOKEY = {
   label: "Wokey, November 16 to 23, 2026",
   url: "https://wokey.ai/coding-plan-comparison",
 };
-const SEMIANALYSIS = {
-  label: "SemiAnalysis, October 5, 2026, as reported by Wokey",
+const WOKEY_LOWER_QUARTILE = {
+  label: "Wokey, bottom of the middle 50% of accounts, November 16 to 23, 2026",
   url: "https://wokey.ai/coding-plan-comparison",
 };
-const benchLeader = (dataDate: string) => ({
-  label: `BenchLeader, data from ${dataDate}`,
+const SEMIANALYSIS = {
+  label: "SemiAnalysis, GPT-6 Astra only, October 5, 2026, as reported by Wokey",
+  url: "https://wokey.ai/coding-plan-comparison",
+};
+const benchLeader = (model: string, dataDate: string) => ({
+  label: `BenchLeader, ${model}, data from ${dataDate}`,
   url: "https://www.benchleader.com/coding-plans",
 });
 
@@ -57,8 +66,8 @@ const estimate = (monthlyApiValue: number, source: Source): UsageEstimate => ({
 
 const usage = (
   main: UsageEstimate,
-  { low = main, high = main }: { low?: UsageEstimate; high?: UsageEstimate } = {},
-): Usage => ({ main, low, high });
+  { low = main, high = main, warning }: Partial<Omit<Usage, "main">> = {},
+): Usage => ({ main, low, high, warning });
 
 export const PLANS: Plan[] = [
   {
@@ -71,7 +80,8 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes",
     sources: [CLAUDE],
     usage: usage(estimate(707, WOKEY), {
-      high: estimate(1200, benchLeader("November 7, 2026")),
+      low: estimate(680, WOKEY_LOWER_QUARTILE),
+      high: estimate(1200, benchLeader("Claude Opus 5.5", "November 7, 2026")),
     }),
     excludedModels: ["claude-fable-5-2"],
   },
@@ -85,7 +95,8 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes, Fable can use up to half",
     sources: [CLAUDE],
     usage: usage(estimate(3657, WOKEY), {
-      high: estimate(7224, benchLeader("October 3, 2026")),
+      low: estimate(3436, WOKEY_LOWER_QUARTILE),
+      high: estimate(7224, benchLeader("Claude Opus 5.5", "October 3, 2026")),
     }),
   },
   {
@@ -98,7 +109,8 @@ export const PLANS: Plan[] = [
     weeklyLimit: "Yes, Fable can use up to half",
     sources: [CLAUDE],
     usage: usage(estimate(6801, WOKEY), {
-      high: estimate(12426, benchLeader("September 27, 2026")),
+      low: estimate(6275, WOKEY_LOWER_QUARTILE),
+      high: estimate(12426, benchLeader("Claude Opus 5.5", "September 27, 2026")),
     }),
   },
   {
@@ -111,8 +123,9 @@ export const PLANS: Plan[] = [
     weeklyLimit: "May apply",
     sources: [CODEX],
     usage: usage(estimate(191, WOKEY), {
-      low: estimate(162, SEMIANALYSIS),
-      high: estimate(323, benchLeader("September 24, 2026")),
+      low: estimate(65, WOKEY_LOWER_QUARTILE),
+      high: estimate(323, benchLeader("GPT-6 Sol", "September 24, 2026")),
+      warning: "The ChatGPT Plus estimate comes from only 5 accounts, and their usage varied a lot.",
     }),
   },
   {
@@ -136,7 +149,9 @@ export const PLANS: Plan[] = [
     sources: [CODEX, CHATGPT_PRO],
     usage: usage(estimate(4745, WOKEY), {
       low: estimate(2897, SEMIANALYSIS),
-      high: estimate(5604, benchLeader("September 21, 2026, former plan")),
+      high: estimate(5604, benchLeader("GPT-6 Astra on a former plan", "September 21, 2026")),
+      warning:
+        "The ChatGPT Pro ($200) estimate comes from 14 accounts and rose 49% from the last published figure.",
     }),
   },
   {
@@ -148,7 +163,10 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usage(estimate(204, benchLeader("November 20, 2026"))),
+    usage: usage(estimate(204, benchLeader("Gemini 4 Neon", "November 20, 2026")), {
+      low: estimate(17, benchLeader("Gemini 4 Argon", "October 16, 2026")),
+      high: estimate(346, benchLeader("Gemini 3.8 Flash", "September 27, 2026")),
+    }),
   },
   {
     id: "google-ai-ultra-100",
@@ -159,7 +177,9 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usage(estimate(1272, benchLeader("November 25, 2026"))),
+    usage: usage(estimate(1272, benchLeader("Gemini 4 Neon", "November 25, 2026")), {
+      high: estimate(1728, benchLeader("Gemini 3.8 Flash", "September 27, 2026")),
+    }),
   },
   {
     id: "google-ai-ultra-200",
@@ -170,7 +190,9 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usage(estimate(4183, benchLeader("November 25, 2026"))),
+    usage: usage(estimate(4183, benchLeader("Gemini 4 Neon", "November 25, 2026")), {
+      high: estimate(6910, benchLeader("Gemini 3.8 Flash", "September 27, 2026")),
+    }),
   },
   {
     id: "grok-super",
@@ -194,4 +216,4 @@ export const PLANS: Plan[] = [
   },
 ];
 
-export const MODEL_LIMIT_SHARE: Record<string, number> = { "claude-fable-5-2": 0.5 };
+export const MODELS_WITH_UNKNOWN_USAGE = new Set(["claude-fable-5-2"]);

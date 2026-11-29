@@ -103,9 +103,12 @@ test("requires both the overall score and coding accuracy to match", () => {
   assert.equal(recommendWith(plan, other).kind, "switch");
 });
 
-test("stays when another plan gives exactly the same usage", () => {
-  const result = recommendWith(createPlan("equal", "OpenAI", 100, { main: 100 }));
-  assert.equal(result.kind, "stay");
+test("switches only for at least 10% more usage", () => {
+  const kindFor = (main: number) =>
+    recommendWith(createPlan("other-plan", "OpenAI", 100, { main })).kind;
+  assert.equal(kindFor(100), "stay");
+  assert.equal(kindFor(109.99), "stay");
+  assert.equal(kindFor(110), "switch");
 });
 
 test("marks a switch uncertain unless its low estimate beats the current high estimate", () => {
@@ -118,7 +121,7 @@ test("marks a switch uncertain unless its low estimate beats the current high es
 });
 
 test("a model change on the same plan isn't affected by the plan's estimate range", () => {
-  const cheaper = createModel("cheaper", "Anthropic", { costPerTask: 0.9 });
+  const cheaper = createModel("cheaper", "Anthropic", { costPerTask: 0.8 });
   const result = recommend({ plans: [myPlan], models: [mine, cheaper] }, current);
   assert.ok(result.kind === "switch" && !result.isUncertain);
 });
@@ -140,11 +143,47 @@ test("only offers models included in the plan", () => {
   assert.deepEqual(modelIds("grok-ultra"), ["grok-4-7"]);
 });
 
-test("Fable gets half of the plan's estimate", () => {
-  const plan = PLANS.find(({ id }) => id === "claude-ultra")!;
-  const model = MODELS.find(({ id }) => id === "claude-fable-5-2")!;
-  const run = model.runs[0];
-  assert.equal(monthlyTasks({ plan, model, run }), 6801 / 2 / run.costPerTask);
+test("Fable's usage is unknown, so it's never picked", () => {
+  for (const setup of allSetups(CATALOG)) {
+    const result = recommend(CATALOG, setup);
+    const usesFable = setup.model.id === "claude-fable-5-2";
+    if (usesFable) {
+      assert.equal(monthlyTasks(setup), undefined);
+      assert.equal(result.kind, "unknown");
+    } else {
+      assert.notEqual(result.pick?.model.id, "claude-fable-5-2", setupLabel(setup));
+    }
+  }
+});
+
+test("a plan with an unknown limit never leads to a cheaper plan from the same company", () => {
+  const plan = createPlan("bigger", "OpenAI", 100);
+  const catalog = {
+    plans: [plan, createPlan("smaller", "OpenAI", 20, { main: 10_000 }), myPlan],
+    models: [mine, other],
+  };
+  const result = recommend(catalog, { plan, model: other, run: other.runs[0] });
+  assert.deepEqual([result.kind, result.pick?.plan.id], ["unknown", "my-plan"]);
+
+  for (const setup of allSetups(CATALOG).filter((entry) => !entry.plan.usage)) {
+    const { pick } = recommend(CATALOG, setup);
+    assert.notEqual(pick?.plan.lab, setup.plan.lab, setupLabel(setup));
+  }
+});
+
+test("plan ranges include the wider published estimates", () => {
+  const rangeFor = (planId: string) => {
+    const { low, main, high } = PLANS.find(({ id }) => id === planId)!.usage!;
+    return [low, main, high].map(({ monthlyApiValue }) => monthlyApiValue);
+  };
+  assert.deepEqual(rangeFor("claude-pro"), [680, 707, 1200]);
+  assert.deepEqual(rangeFor("claude-max"), [3436, 3657, 7224]);
+  assert.deepEqual(rangeFor("claude-ultra"), [6275, 6801, 12426]);
+  assert.deepEqual(rangeFor("chatgpt-plus"), [65, 191, 323]);
+  assert.deepEqual(rangeFor("chatgpt-pro-200"), [2897, 4745, 5604]);
+  assert.deepEqual(rangeFor("google-ai-pro"), [17, 204, 346]);
+  assert.deepEqual(rangeFor("google-ai-ultra-100"), [1272, 1272, 1728]);
+  assert.deepEqual(rangeFor("google-ai-ultra-200"), [4183, 4183, 6910]);
 });
 
 test("uses the closest effort, preferring the higher one", () => {
@@ -159,17 +198,19 @@ test("every setup follows the published rule, and following a switch leads to st
   for (const setup of setups) {
     const result = recommend(CATALOG, setup);
     const matches = setups.filter(
-      ({ plan, run }) =>
-        plan.usage &&
-        plan.price <= setup.plan.price &&
-        run.score >= setup.run.score &&
-        run.codingAccuracy >= setup.run.codingAccuracy,
+      (candidate) =>
+        monthlyTasks(candidate) !== undefined &&
+        candidate.plan.price <= setup.plan.price &&
+        candidate.run.score >= setup.run.score &&
+        candidate.run.codingAccuracy >= setup.run.codingAccuracy,
     );
     const mostTasks = Math.max(...matches.map((match) => monthlyTasks(match)!));
     const name = setupLabel(setup);
 
-    if (!setup.plan.usage) assert.equal(result.kind, "unknown", name);
-    else if (mostTasks > monthlyTasks(setup)!) assert.equal(result.kind, "switch", name);
+    const currentTasks = monthlyTasks(setup);
+
+    if (currentTasks === undefined) assert.equal(result.kind, "unknown", name);
+    else if (mostTasks >= currentTasks * 1.1) assert.equal(result.kind, "switch", name);
     else assert.equal(result.kind, "stay", name);
 
     if (result.kind === "switch") {
@@ -208,14 +249,16 @@ test("the comparison shows affordable matches, the current setup and the pick on
   }
 });
 
-test("names affordable plans that have no estimate", () => {
-  const namesFor = (planId: string) => {
-    const plan = PLANS.find(({ id }) => id === planId)!;
-    return plansWithoutEstimate(CATALOG, { ...current, plan }).map(({ id }) => id);
+test("lists unknown plans, except those known to give less than your plan or the pick", () => {
+  const namesFor = (planId: string, pickId: string) => {
+    const find = (id: string) => PLANS.find((plan) => plan.id === id)!;
+    const plan = find(planId);
+    return plansWithoutEstimate(CATALOG, plan.price, [plan, find(pickId)]).map(({ id }) => id);
   };
-  assert.deepEqual(namesFor("claude-pro"), []);
-  assert.deepEqual(namesFor("claude-max"), ["chatgpt-pro-100", "grok-super"]);
-  assert.deepEqual(namesFor("claude-ultra"), ["chatgpt-pro-100", "grok-super", "grok-ultra"]);
+  assert.deepEqual(namesFor("claude-pro", "claude-pro"), []);
+  assert.deepEqual(namesFor("claude-max", "claude-max"), ["chatgpt-pro-100", "grok-super"]);
+  assert.deepEqual(namesFor("claude-ultra", "chatgpt-pro-200"), ["grok-super", "grok-ultra"]);
+  assert.deepEqual(namesFor("grok-ultra", "chatgpt-pro-200"), []);
 });
 
 test("describes speed, savings, usage and accuracy", () => {
