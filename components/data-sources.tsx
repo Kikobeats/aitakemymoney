@@ -65,6 +65,10 @@ export function DataSourcesContent() {
             We have no usable estimate for ChatGPT Pro ($100), the Grok plans, Fable or Argon, so
             we can’t compare their work with other plans.
           </li>
+          <li>
+            OpenCode Go sets a separate monthly limit for each model. We show each model’s limit on
+            its own and never add them together.
+          </li>
           <li>Task cost and speed cover the whole benchmark, not just coding.</li>
           <li>
             Carbon and Argon use Google’s December 1, 2026 prices. Until then, Carbon could do

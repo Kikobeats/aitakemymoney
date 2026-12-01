@@ -85,18 +85,20 @@ for (const width of [375, 1280]) {
 
 test("the plan can be changed with only the keyboard", async ({ page }) => {
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("combobox", { name: "I pay for" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeVisible();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Usage limit unknown for Grok Ultra ($200).",
+    "Switch to ChatGPT Plus ($20).",
   );
 });
 
 test("a shared link opens its setup, and changes update the link", async ({ page }) => {
   await page.goto("/?plan=claude-ultra&model=claude-opus-5-5&effort=max");
+  await page.waitForLoadState("networkidle");
   const answer = page.getByRole("heading", { level: 1 });
   await expect(answer).toHaveText("Switch to ChatGPT Pro ($200).");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
@@ -107,10 +109,15 @@ test("a shared link opens its setup, and changes update the link", async ({ page
   await page.getByRole("button", { name: "low", exact: true }).click();
   await expect(page).toHaveURL("/?plan=claude-ultra&model=claude-opus-5-5&effort=low");
   await page.reload();
+  await page.waitForLoadState("networkidle");
   await expect(answer).toHaveText("Keep Claude Ultra ($200).");
 
   await page.getByRole("link", { name: "Top picks" }).click();
+  await page.waitForURL((url) => url.pathname === "/top");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "Check my plan" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await page.waitForLoadState("networkidle");
   await expect(page.getByRole("button", { name: "low", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",

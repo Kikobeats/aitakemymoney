@@ -30,6 +30,10 @@ const AVERAGE_API_PRICES: Record<string, number> = {
   "gpt-6-luna": 0.0147,
   "gpt-6-sol": 0.294,
   "gpt-6.1-sol": 0.197,
+  "kimi-k3.1-pro": 0.294,
+  "qwen4-max": 0.13275,
+  "deepseek-v4.1-flash": 0.01932,
+  "glm-5.3": 0.3092,
 };
 
 const isMonthOnly = (date: string) => date.length === MONTH_ONLY_LENGTH;
@@ -97,3 +101,14 @@ export const usageFromRows = (rows: UsageRow[], planKey: string): Usage | undefi
 };
 
 export const usageFor = (planKey: string) => usageFromRows(USAGE_ROWS, planKey);
+
+export const usageFromLimit = (
+  modelKey: string,
+  limit: number,
+  source: UsageEstimate["source"],
+): Usage => {
+  const pricePerMTok = AVERAGE_API_PRICES[modelKey];
+  if (pricePerMTok === undefined) throw new Error(`Add an average API price for ${modelKey}`);
+  const main = { monthlyMTok: limit / pricePerMTok, pricePerMTok, source };
+  return { main, low: main, high: main };
+};

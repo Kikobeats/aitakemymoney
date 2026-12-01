@@ -1,7 +1,16 @@
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 export type Effort = (typeof EFFORTS)[number];
-export type Lab = "Anthropic" | "Google" | "OpenAI" | "xAI";
+export type Lab =
+  | "Anthropic"
+  | "Google"
+  | "OpenAI"
+  | "xAI"
+  | "Kimi"
+  | "Alibaba"
+  | "DeepSeek"
+  | "Z AI"
+  | "OpenCode";
 
 export type Run = {
   effort: Effort;
@@ -221,6 +230,54 @@ export const MODELS: Model[] = [
       { effort: "low", score: 31.13, codingAccuracy: 21.82, costPerTask: 2.9222, minutesPerTask: 10.1 },
       { effort: "high", score: 35.18, codingAccuracy: 27.54, costPerTask: 6.1836, minutesPerTask: 19.5 },
       { effort: "xhigh", score: 35.37, codingAccuracy: 28.88, costPerTask: 7.7715, minutesPerTask: 23.2 },
+    ],
+  },
+  {
+    id: "kimi-k3-1-pro",
+    name: "Kimi K3.1 Pro",
+    lab: "Kimi",
+    released: "2026-10-23",
+    inputPrice: 2,
+    outputPrice: 10,
+    pricePerMTok: 0.294,
+    runs: [
+      { effort: "max", score: 46.55, codingAccuracy: 25.45, costPerTask: 3.6812, minutesPerTask: 34.45 },
+    ],
+  },
+  {
+    id: "qwen4-max",
+    name: "Qwen4 Max",
+    lab: "Alibaba",
+    released: "2026-11-16",
+    inputPrice: 1.5,
+    outputPrice: 4.5,
+    pricePerMTok: 0.13275,
+    runs: [
+      { effort: "xhigh", score: 42.79, codingAccuracy: 26.45, costPerTask: 3.2681, minutesPerTask: 21.03 },
+    ],
+  },
+  {
+    id: "deepseek-v4-1-flash-1017",
+    name: "DeepSeek V4.1 Flash",
+    lab: "DeepSeek",
+    released: "2026-10-17",
+    inputPrice: 0.3,
+    outputPrice: 1.2,
+    pricePerMTok: 0.01932,
+    runs: [
+      { effort: "max", score: 32.4, codingAccuracy: 28.24, costPerTask: 0.6021, minutesPerTask: 13.9 },
+    ],
+  },
+  {
+    id: "glm-5-3",
+    name: "GLM-5.3",
+    lab: "Z AI",
+    released: "2026-08-18",
+    inputPrice: 1.4,
+    outputPrice: 4.4,
+    pricePerMTok: 0.3092,
+    runs: [
+      { effort: "max", score: 31.55, codingAccuracy: 21.59, costPerTask: 5.0093, minutesPerTask: 24.83 },
     ],
   },
 ];

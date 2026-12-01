@@ -13,8 +13,22 @@ const MIN_USAGE_RATIO = 1 + MIN_USAGE_GAIN_PERCENT / 100;
 
 export const MIN_TRADE_OFF_QUALITY_PERCENT = 80;
 
-export const modelsInPlan = (models: Model[], { lab, excludedModels = [] }: Plan) =>
-  models.filter((model) => model.lab === lab && !excludedModels.includes(model.id));
+export const modelsInPlan = (
+  models: Model[],
+  { lab, models: modelIds, excludedModels = [] }: Plan,
+) =>
+  models.filter(
+    (model) =>
+      (modelIds ? modelIds.includes(model.id) : model.lab === lab) &&
+      !excludedModels.includes(model.id),
+  );
+
+export const planUsage = (plan: Plan, model: Model) =>
+  plan.usageByModel?.[model.id] ?? plan.usage;
+
+export const hasPlanUsage = (plan: Plan, model: Model) => planUsage(plan, model) !== undefined;
+
+const hasAnyUsage = (plan: Plan) => plan.usage !== undefined || plan.usageByModel !== undefined;
 
 export const allSetups = ({ plans, models }: Catalog): Setup[] =>
   plans.flatMap((plan) =>
@@ -33,14 +47,17 @@ export const monthlyTasks = (
   { plan, model, run }: Setup,
   estimate: keyof Usage = "main",
 ) => {
-  if (!plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
-  return monthlyApiValue(plan.usage[estimate]) / run.costPerTask;
+  const usage = planUsage(plan, model);
+  if (!usage || MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
+  return monthlyApiValue(usage[estimate]) / run.costPerTask;
 };
 
-export const planMTok = ({ usage }: Plan, model: Model) =>
-  usage && !MODELS_WITH_UNKNOWN_USAGE.has(model.id)
+export const planMTok = (plan: Plan, model: Model) => {
+  const usage = planUsage(plan, model);
+  return usage && !MODELS_WITH_UNKNOWN_USAGE.has(model.id)
     ? monthlyApiValue(usage.main) / model.pricePerMTok
     : undefined;
+};
 
 export const givesLessUsage = (plan: Plan, than: Plan) =>
   plan.lab === than.lab && plan.price < than.price;
@@ -55,11 +72,12 @@ const findMinimumUsage = (
 ): MinimumUsage | undefined => {
   if (MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
   return plans
-    .flatMap((smaller) =>
-      smaller.usage && givesLessUsage(smaller, plan)
-        ? [{ plan: smaller, tasks: monthlyApiValue(smaller.usage.main) / run.costPerTask }]
-        : [],
-    )
+    .flatMap((smaller) => {
+      const usage = planUsage(smaller, model);
+      return usage && givesLessUsage(smaller, plan)
+        ? [{ plan: smaller, tasks: monthlyApiValue(usage.main) / run.costPerTask }]
+        : [];
+    })
     .sort((a, b) => b.tasks - a.tasks)[0];
 };
 
@@ -78,7 +96,7 @@ const affordableMatches = (catalog: Catalog, current: Setup) => {
       (setup) =>
         monthlyTasks(setup) !== undefined &&
         setup.plan.price <= plan.price &&
-        (plan.usage || !givesLessUsage(setup.plan, plan)) &&
+        (hasPlanUsage(plan, current.model) || !givesLessUsage(setup.plan, plan)) &&
         isComparable(setup, current),
     )
     .sort(byMostTasks);
@@ -94,7 +112,8 @@ const matchesOnUnknownPlan = (
   current: Setup,
 ): Setup[] => {
   const { plan } = current;
-  if (plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(current.model.id)) return [];
+  if (hasPlanUsage(plan, current.model) || MODELS_WITH_UNKNOWN_USAGE.has(current.model.id))
+    return [];
   return modelsInPlan(models, plan)
     .filter(({ id }) => !MODELS_WITH_UNKNOWN_USAGE.has(id))
     .flatMap((model) => model.runs.map((run) => ({ plan, model, run })))
@@ -197,7 +216,10 @@ const findBestPlan = ({ plans, models }: Catalog, model: Model, { plan: currentP
   const includesModel = (plan: Plan) => modelsInPlan(models, plan).includes(model);
   if (includesModel(currentPlan)) return currentPlan;
 
-  const apiValue = ({ usage }: Plan) => (usage ? monthlyApiValue(usage.main) : 0);
+  const apiValue = (plan: Plan) => {
+    const usage = planUsage(plan, model);
+    return usage ? monthlyApiValue(usage.main) : 0;
+  };
   return plans
     .filter((plan) => plan.price <= currentPlan.price && includesModel(plan))
     .sort((a, b) => apiValue(b) - apiValue(a) || b.price - a.price)[0];
@@ -281,7 +303,7 @@ export const unknownPlansThatCouldWin = (
   { maxPrice, tasksToBeat, qualifies }: UnknownPlanOptions,
 ) =>
   plans.filter((plan) => {
-    if (plan.usage || plan.price > maxPrice) return false;
+    if (hasAnyUsage(plan) || plan.price > maxPrice) return false;
     const valueLimit = monthlyApiValueLimit(plans, plan);
     const biggerPlans = plans.filter(
       (bigger) => bigger.price <= maxPrice && givesLessUsage(plan, bigger),

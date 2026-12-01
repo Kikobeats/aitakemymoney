@@ -84,7 +84,7 @@ work      = API value / this model's API cost per task
 Work is shown relative to your setup (or to the best option, if your usage is unknown). On `/top`, it's relative to the lowest-budget pick at the same level.
 
 - **Main estimate:** the newest result that `points.json` marks as a sample and rates medium or high confidence. Derived results don't count, so ChatGPT Pro ($100) stays unknown. The Grok plans stay unknown because no result matches them.
-- **Source:** `pnpm update-usage` copies the rows we need from [points.json](https://real-api-pricing.vercel.app/data/points.json) to `lib/real-api-pricing.ts`, and `lib/usage.ts` calculates the estimates. No usage numbers are entered by hand. The dataset is from an MIT-licensed project by Fei-Craft, and its sources include Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
+- **Source:** `pnpm update-usage` copies the rows we need from [points.json](https://real-api-pricing.vercel.app/data/points.json) to `lib/real-api-pricing.ts`, and `lib/usage.ts` calculates the estimates. No usage numbers are entered by hand, except OpenCode Go and Go Plus. Those plans publish a monthly dollar limit for each model, so we convert each limit with the model's average API price. The dataset is from an MIT-licensed project by Fei-Craft, and its sources include Awesome Coding Plan (CC BY 4.0). It counts a month as four weeks.
 - **Average price per MTok:** uses the dataset's token mix: 97% cached, 2.5% new input and 0.5% output. For Claude, the 2.5% is priced as cache writes. For Gemini, it's 90%, 9.5% and 0.5%, or 85%, 14.5% and 0.5% for Gemini 3.6 Flash. Haiku's average counts 10% of tokens at its price for longer prompts. Prices that aren't in the file come from [OpenAI](https://developers.openai.com/api/docs/pricing) and [Google](https://ai.google.dev/gemini-api/docs/pricing).
 - **Low and high estimates:** used only to mark a result as uncertain or a close call. They're the lowest and highest dollar values among the main estimate and sample results that started in September 2026 or later. The estimates can cover different models and dates, so they aren't one measured range.
 - **Fable and Gemini 4 Argon:** usage is unknown, so they're never picked for work or used in the estimates. In `points.json`, both give far fewer tokens than their API prices suggest.
@@ -104,13 +104,14 @@ New plans and models appear in the dropdowns automatically. To change the starti
 - Task cost and speed cover the whole benchmark, not just coding. Only coding accuracy comes from FrontierCode, because coding-only token counts weren't available for every effort level.
 - Coding accuracy is the average FrontierCode 2.0 score. It checks if a change is good enough to merge. It isn't the share of changes ready to merge, or of your own tasks a model will get right.
 - The match is strict, so an option that's 0.01 points lower on either measure is left out.
-- Some estimates are old. ChatGPT Pro ($200)'s is for GPT-6 Astra in September, before GPT-6.2. Claude Max, Claude Ultra, ChatGPT Pro ($200) and both Google AI Ultra plans have only one estimate we can use, so the uncertainty check can miss problems there.
+- Some estimates are old. ChatGPT Pro ($200)'s is for GPT-6 Astra in September, before GPT-6.2. Claude Max, Claude Ultra, ChatGPT Pro ($200), both Google AI Ultra plans and each model on OpenCode Go and Go Plus have only one estimate we can use, so the uncertainty check can miss problems there.
+- OpenCode Go and Go Plus do not have one monthly limit. Each model has its own, and the limits can't be added together. A model's card uses its own limit.
 - ChatGPT Pro $100 and the Grok plans listed here have no sample result we can use, so they're never picked. The Grok plan details come from LimitDex because x.ai blocked the automated check.
 - Carbon and Argon's cost per task uses the $20 output price that starts on December 1, 2026, based on the costs and token counts on their Artificial Analysis pages. Until then, Carbon could do more work than shown, which could change some results.
 
 ## More data details
 
-- **Models:** we include current Anthropic, Google, OpenAI and xAI models that score at least 35 at their highest measured effort. Claude runs marked "Default Fallback" in the source include its fallback setup.
+- **Models:** we include current Anthropic, Google, OpenAI and xAI models that score at least 35 at their highest measured effort, plus four models on OpenCode Go and Go Plus: Kimi K3.1 Pro, Qwen4 Max, DeepSeek V4.1 Flash and GLM-5.3. DeepSeek and GLM score below 35, but Go is built around these cheaper open models, so we include them and compare them on the same terms. Claude runs marked "Default Fallback" in the source include its fallback setup.
 - **Haiku:** Claude Haiku 5.5 is listed at its price for prompts up to 100,000 tokens. Longer prompts cost $0.50 / $2.50 per 1M input / output tokens.
 - **Carbon and Argon:** listed at $4 / $20 per 1M input / output tokens, which starts on December 1, 2026. Until then, Google charges $2 / $10.
 - **Fable and Argon:** on Claude Pro, Fable 5.2 gives 782 MTok a month and Opus 5.5 gives 3,046, but Fable's average price is only about 1.5 times as high. On Google AI Pro, Argon gives 85 MTok and Neon gives 691, but Argon's list prices in `points.json` are lower.
@@ -142,4 +143,4 @@ Under a page or section heading, keep the intro text at 16px. Use weight and col
 
 ## Logos
 
-The Claude, Gemini, OpenAI and Grok logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.106.0 (MIT license). They belong to their companies and are only used to show who makes each plan and model. This site isn't affiliated with any of them. The GitHub logo in the header links to this repository. Its link is in `components/github-link.tsx`.
+The Claude, Gemini, OpenAI, Grok, Kimi, Qwen, DeepSeek, Z AI and OpenCode logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.106.0 (MIT license). They belong to their companies and are only used to show who makes each plan and model. This site isn't affiliated with any of them. The GitHub logo in the header links to this repository. Its link is in `components/github-link.tsx`.

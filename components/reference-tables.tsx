@@ -170,33 +170,41 @@ export function UsageTable() {
       </TableHeader>
       <TableBody className="tabular-nums">
         {PLANS.flatMap((plan) => {
-          const { usage } = plan;
-          if (!usage) return [];
-          return ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
-            ([key, label]) => {
-              const estimate = usage[key];
-              return (
-                <TableRow key={`${plan.id}-${key}`}>
-                  <TableCell>
-                    <span className="flex items-center gap-2">
-                      <LabMark lab={plan.lab} />
-                      {planLabel(plan)}
-                    </span>
-                  </TableCell>
-                  <TableCell>{label}</TableCell>
-                  <TableCell className="text-right">{formatCount(estimate.monthlyMTok)}</TableCell>
-                  <TableCell className="text-right">${estimate.pricePerMTok}</TableCell>
-                  <TableCell className="text-right">
-                    ${formatCount(monthlyApiValue(estimate))}
-                  </TableCell>
-                  <TableCell>
-                    <a href={estimate.source.url} className="underline underline-offset-4">
-                      {estimate.source.label}
-                    </a>
-                  </TableCell>
-                </TableRow>
-              );
-            },
+          const entries = plan.usageByModel
+            ? Object.entries(plan.usageByModel).map(([modelId, usage]) => ({
+                model: MODELS.find(({ id }) => id === modelId)?.name ?? modelId,
+                usage,
+              }))
+            : plan.usage
+              ? [{ model: undefined, usage: plan.usage }]
+              : [];
+          return entries.flatMap(({ model, usage }) =>
+            ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
+              ([key, label]) => {
+                const estimate = usage[key];
+                return (
+                  <TableRow key={`${plan.id}-${model ?? "all"}-${key}`}>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <LabMark lab={plan.lab} />
+                        {planLabel(plan)}
+                      </span>
+                    </TableCell>
+                    <TableCell>{model ? `${label}, ${model}` : label}</TableCell>
+                    <TableCell className="text-right">{formatCount(estimate.monthlyMTok)}</TableCell>
+                    <TableCell className="text-right">${estimate.pricePerMTok}</TableCell>
+                    <TableCell className="text-right">
+                      ${formatCount(monthlyApiValue(estimate))}
+                    </TableCell>
+                    <TableCell>
+                      <a href={estimate.source.url} className="underline underline-offset-4">
+                        {estimate.source.label}
+                      </a>
+                    </TableCell>
+                  </TableRow>
+                );
+              },
+            ),
           );
         })}
       </TableBody>

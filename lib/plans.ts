@@ -1,5 +1,5 @@
 import type { Lab } from "./models.ts";
-import { usageFor, type Usage } from "./usage.ts";
+import { usageFor, usageFromLimit, type Usage } from "./usage.ts";
 
 type Source = { label: string; url: string };
 
@@ -13,8 +13,17 @@ export type Plan = {
   weeklyLimit: string;
   sources: Source[];
   usage?: Usage;
+  usageByModel?: Record<string, Usage>;
+  models?: string[];
   excludedModels?: string[];
 };
+
+const GO_MODELS = [
+  { id: "kimi-k3-1-pro", dataset: "kimi-k3.1-pro", go: 60, plus: 120 },
+  { id: "qwen4-max", dataset: "qwen4-max", go: 15, plus: 60 },
+  { id: "deepseek-v4-1-flash-1017", dataset: "deepseek-v4.1-flash", go: 100, plus: 200 },
+  { id: "glm-5-3", dataset: "glm-5.3", go: 200, plus: 400 },
+] as const;
 
 const CLAUDE = { label: "Claude pricing", url: "https://claude.com/pricing" };
 const CODEX = { label: "Codex pricing", url: "https://developers.openai.com/codex/pricing" };
@@ -34,6 +43,17 @@ const LIMITDEX = {
   label: "LimitDex (third party)",
   url: "https://limitdex.com/ai-coding-plans-100-vs-200-dollars",
 };
+const OPENCODE_GO = {
+  label: "Go pricing and limits",
+  url: "https://opencode.ai/docs/go/",
+};
+const goUsage = (tier: "go" | "plus") =>
+  Object.fromEntries(
+    GO_MODELS.map(({ id, dataset, ...limits }) => [
+      id,
+      usageFromLimit(dataset, limits[tier], OPENCODE_GO),
+    ]),
+  );
 export const PLANS: Plan[] = [
   {
     id: "claude-pro",
@@ -154,6 +174,30 @@ export const PLANS: Plan[] = [
     shortWindow: "Not verified",
     weeklyLimit: "Not verified",
     sources: [LIMITDEX],
+  },
+  {
+    id: "opencode-go",
+    lab: "OpenCode",
+    name: "OpenCode Go",
+    price: 10,
+    allowance: "Curated, affordable models, tested for agentic coding",
+    shortWindow: "Every 5 hours, 20% of the monthly limit",
+    weeklyLimit: "Yes, 50% of the monthly limit",
+    sources: [OPENCODE_GO],
+    models: GO_MODELS.map(({ id }) => id),
+    usageByModel: goUsage("go"),
+  },
+  {
+    id: "opencode-go-plus",
+    lab: "OpenCode",
+    name: "OpenCode Go Plus",
+    price: 40,
+    allowance: "Everything in Go, with higher limits for larger projects",
+    shortWindow: "Every 5 hours, 20% of the monthly limit",
+    weeklyLimit: "Yes, 50% of the monthly limit",
+    sources: [OPENCODE_GO],
+    models: GO_MODELS.map(({ id }) => id),
+    usageByModel: goUsage("plus"),
   },
 ];
 

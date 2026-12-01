@@ -7,7 +7,13 @@ import {
   runLabel,
 } from "./format.ts";
 import type { Plan } from "./plans.ts";
-import { givesLessUsage, monthlyTasks, type Recommendation, type Setup } from "./value.ts";
+import {
+  givesLessUsage,
+  hasPlanUsage,
+  monthlyTasks,
+  type Recommendation,
+  type Setup,
+} from "./value.ts";
 
 type Answer = { headline: string; action: string | undefined };
 
@@ -100,7 +106,7 @@ export const getAnswer = (
   }
   if (kind === "unknown") {
     return {
-      headline: current.plan.usage
+      headline: hasPlanUsage(current.plan, current.model)
         ? `Usage unknown for ${current.model.name}.`
         : `Usage limit unknown for ${planLabel(current.plan)}.`,
       action: pick && describeOption(pick, mustWin),
