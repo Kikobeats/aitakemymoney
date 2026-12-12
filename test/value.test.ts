@@ -30,6 +30,7 @@ import {
   allSetups,
   closestRun,
   comparedSetups,
+  hasUsageEstimate,
   isSameSetup,
   modelsInPlan,
   monthlyTasks,
@@ -200,6 +201,53 @@ test("only offers models included in the plan", () => {
   assert.deepEqual(modelIds("grok-ultra"), ["grok-4-7"]);
 });
 
+test("OpenCode Go and Go Plus use the published dollar limit for each model", () => {
+  const published = {
+    "opencode-go": {
+      "claude-haiku-5-5": 15,
+      "grok-4-7": 15,
+      "kimi-k3-1-pro": 60,
+      "qwen4-max": 15,
+      "deepseek-v4-1-flash-1017": 100,
+      "glm-5-3": 200,
+    },
+    "opencode-go-plus": {
+      "claude-haiku-5-5": 60,
+      "grok-4-7": 60,
+      "kimi-k3-1-pro": 120,
+      "qwen4-max": 60,
+      "deepseek-v4-1-flash-1017": 200,
+      "glm-5-3": 400,
+    },
+  };
+  for (const [planId, limits] of Object.entries(published)) {
+    const plan = PLANS.find(({ id }) => id === planId)!;
+    assert.equal(plan.usage, undefined);
+    assert.ok(hasUsageEstimate(plan));
+    assert.deepEqual(
+      modelsInPlan(MODELS, plan).map(({ id }) => id).sort(),
+      Object.keys(limits).sort(),
+    );
+    for (const model of modelsInPlan(MODELS, plan)) {
+      const usage = usageOf(plan, model);
+      const limit = limits[model.id as keyof typeof limits];
+      assert.ok(Math.abs(monthlyApiValue(usage!.main) - limit) < 1e-9, `${planId} ${model.id}`);
+      assert.equal(planMTok(plan, model), limit / model.pricePerMTok);
+      for (const run of model.runs) {
+        assert.notEqual(recommend(CATALOG, { plan, model, run }).kind, "unknown", model.id);
+      }
+    }
+  }
+});
+
+test("a plan with only per-model estimates is never listed as a plan with unknown usage", () => {
+  const perModelOnly = { ...myPlan, id: "per-model", usage: undefined, modelUsage: { mine: myPlan.usage! } };
+  const catalog = { plans: [perModelOnly], models: [mine] };
+  assert.ok(hasUsageEstimate(perModelOnly));
+  assert.equal(recommend(catalog, { ...current, plan: perModelOnly }).kind, "stay");
+  assert.ok(!hasUsageEstimate({ ...perModelOnly, modelUsage: {} }));
+});
+
 test("models with unknown usage are never picked", () => {
   assert.deepEqual([...MODELS_WITH_UNKNOWN_USAGE], ["claude-fable-5-2", "gemini-4-argon"]);
   for (const setup of allSetups(CATALOG)) {
@@ -222,7 +270,7 @@ test("a plan with an unknown limit never leads to a cheaper plan from the same c
   const result = recommend(catalog, { plan, model: other, run: other.runs[0] });
   assert.deepEqual([result.kind, result.pick], ["unknown", undefined]);
 
-  for (const setup of allSetups(CATALOG).filter((entry) => !entry.plan.usage)) {
+  for (const setup of allSetups(CATALOG).filter((entry) => !hasUsageEstimate(entry.plan))) {
     const { pick } = recommend(CATALOG, setup);
     const movesDown = pick?.plan.lab === setup.plan.lab && pick.plan.price < setup.plan.price;
     assert.ok(!movesDown, setupLabel(setup));
@@ -299,6 +347,18 @@ test("the usage table groups models that share an estimate, and these have only 
       "google-ai-pro: gemini-4-neon",
       "google-ai-ultra-100: gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen",
       "google-ai-ultra-200: gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen",
+      "opencode-go: claude-haiku-5-5",
+      "opencode-go: grok-4-7",
+      "opencode-go: kimi-k3-1-pro",
+      "opencode-go: qwen4-max",
+      "opencode-go: deepseek-v4-1-flash-1017",
+      "opencode-go: glm-5-3",
+      "opencode-go-plus: claude-haiku-5-5",
+      "opencode-go-plus: grok-4-7",
+      "opencode-go-plus: kimi-k3-1-pro",
+      "opencode-go-plus: qwen4-max",
+      "opencode-go-plus: deepseek-v4-1-flash-1017",
+      "opencode-go-plus: glm-5-3",
     ],
     "update the list of single estimates in components/data-sources.tsx and README.md",
   );
@@ -464,7 +524,7 @@ test("every setup follows the published rule, and following a switch leads to st
           ({ plan, model, run }) =>
             plan === setup.plan &&
             modelLevel(model) === modelLevel(setup.model) &&
-            !plan.usage &&
+            !hasUsageEstimate(plan) &&
             !MODELS_WITH_UNKNOWN_USAGE.has(setup.model.id) &&
             run.score >= setup.run.score &&
             run.codingAccuracy >= setup.run.codingAccuracy &&
@@ -536,14 +596,14 @@ test("lists exactly the unknown plans that could win with every plan in order", 
     const limit = Math.min(1e12, ...knownLimits) * 0.9999;
     return PLANS.map((plan) => {
       if (plan === target) return { ...plan, usage: usageOf(limit * 0.9999) };
-      const isBiggerUnknown = !plan.usage && plan !== currentPlan && isBigger(plan);
+      const isBiggerUnknown = !hasUsageEstimate(plan) && plan !== currentPlan && isBigger(plan);
       return isBiggerUnknown ? { ...plan, usage: usageOf(limit) } : plan;
     });
   };
 
   for (const setup of allSetups(CATALOG)) {
     const listed = listedPlans(CATALOG, setup);
-    for (const plan of PLANS.filter((entry) => !entry.usage && entry !== setup.plan)) {
+    for (const plan of PLANS.filter((entry) => !hasUsageEstimate(entry) && entry !== setup.plan)) {
       const result = recommend({ plans: bestCaseFor(plan, setup.plan), models: MODELS }, setup);
       const couldWin = result.pick?.plan.id === plan.id;
       assert.equal(listed.includes(plan), couldWin, `${setupLabel(setup)}: ${plan.id}`);
@@ -804,7 +864,7 @@ test("when your usage is unknown, options on your plan come before other plans",
 test("when a model's usage is unknown, a match on your plan is picked before other plans", () => {
   let ownPlanPicks = 0;
   for (const setup of allSetups(CATALOG)) {
-    if (!setup.plan.usage || monthlyTasks(setup) !== undefined) continue;
+    if (!hasUsageEstimate(setup.plan) || monthlyTasks(setup) !== undefined) continue;
     const ownMatches = allSetups(CATALOG)
       .filter(
         ({ plan, model, run }) =>

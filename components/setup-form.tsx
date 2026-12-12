@@ -77,7 +77,7 @@ export function SetupForm({
           onValueChange={(id) => onModelChange(models.find((model) => model.id === id)!)}
         >
           <SelectTrigger aria-labelledby="model-label" className="min-w-44 flex-1 sm:flex-none bg-(--control) px-3 text-foreground shadow-[0_0_0_4px_rgb(25_154_245/0.2)] data-[size=default]:h-9 dark:bg-(--control) dark:hover:bg-accent">
-            <LabMark lab={current.plan.lab} />
+            <LabMark lab={current.model.lab} />
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false} align="start">

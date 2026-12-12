@@ -26,6 +26,7 @@ import {
   MIN_USAGE_GAIN_PERCENT,
   comparedSetups,
   findShortfalls,
+  hasUsageEstimate,
   monthlyTasks,
   planMTok,
   plansNotCompared,
@@ -126,7 +127,7 @@ function Reason({ current, recommendation }: VerdictProps) {
     return (
       <p>
         <BrandText>
-          {`We found no reliable usage estimate for ${current.plan.usage ? current.model.name : planLabel(current.plan)}. But for the same price or less, no ${modelLevel(current.model).toLowerCase()} model we can compare from another company is at least as good and at least as fast. Your coding accuracy is ${formatAccuracy(current.run.codingAccuracy)}.`}
+          {`We found no reliable usage estimate for ${hasUsageEstimate(current.plan) ? current.model.name : planLabel(current.plan)}. But for the same price or less, no ${modelLevel(current.model).toLowerCase()} model we can compare from another company is at least as good and at least as fast. Your coding accuracy is ${formatAccuracy(current.run.codingAccuracy)}.`}
         </BrandText>
       </p>
     );
@@ -250,7 +251,7 @@ function SetupExplorer({ current }: { current: Setup }) {
           current={current}
           pick={recommendation.pick}
           pickLabel={getPickLabel(recommendation)}
-          showRelativeUsage={!plan.usage}
+          showRelativeUsage={!hasUsageEstimate(plan)}
         />
       </section>
     </>

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Disclosure } from "@/components/disclosure";
 import { SourceLink } from "@/components/source-link";
 import { SNAPSHOT } from "@/lib/models";
-import { PLANS } from "@/lib/plans";
+import { OPENCODE_GO_CHECKED, PLANS } from "@/lib/plans";
 import { REAL_API_PRICING } from "@/lib/usage";
 
 const PLAN_SOURCES = [
@@ -62,13 +62,17 @@ export function DataSourcesContent() {
             on the plan use the plan’s newest estimate.
           </li>
           <li>
-            Claude Max, Claude Ultra, ChatGPT Pro ($200), both Google AI Ultra plans, and Opus
-            5.5, Sonnet 5.5 and Neon on their $20 plans have only one estimate we can use, so we
-            can’t show how much it might vary.
+            Claude Max, Claude Ultra, ChatGPT Pro ($200), both Google AI Ultra plans, both OpenCode
+            Go plans, and Opus 5.5, Sonnet 5.5 and Neon on their $20 plans have only one estimate we
+            can use, so we can’t show how much it might vary.
           </li>
           <li>
             We have no usable estimate for ChatGPT Pro ($100), the Grok plans, Fable or Argon, so
             we can’t compare their work with other plans.
+          </li>
+          <li>
+            OpenCode Go and Go Plus each have one monthly allowance shared by every model. Its size depends on the
+            model, so we use the dollar limit OpenCode publishes for using only that model.
           </li>
           <li>Task cost and speed cover the whole benchmark, not just coding.</li>
           <li>
@@ -111,7 +115,7 @@ export function DataSourcesContent() {
                 {lab}: <SourceLink href={url}>{label}</SourceLink>
               </span>
             ))}
-            . Checked {SNAPSHOT.date}. LimitDex isn’t official.
+            . Checked {SNAPSHOT.date}, except OpenCode Go, checked {OPENCODE_GO_CHECKED}. LimitDex isn’t official.
           </Detail>
         </ul>
       </DetailGroup>

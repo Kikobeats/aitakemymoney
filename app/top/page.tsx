@@ -31,7 +31,7 @@ import { monthlyTasks, planMTok, usageOf, type Setup } from "@/lib/value";
 export const metadata = createMetadata({
   title: `Top AI plans and models for coding | ${SITE_NAME}`,
   description:
-    "The AI plan and model that can do the most estimated work for $20, $100 and $200 a month, plus the most accurate and fastest models for coding.",
+    "The AI plan and model that can do the most estimated work for $20 to $200 a month, plus the most accurate and fastest models for coding.",
   path: "/top",
 });
 
