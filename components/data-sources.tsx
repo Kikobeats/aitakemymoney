@@ -58,8 +58,13 @@ export function DataSourcesContent() {
             assume models use up a plan’s limit in line with their API prices.
           </li>
           <li>
-            Claude Max, Claude Ultra, ChatGPT Pro ($200) and both Google AI Ultra plans have only
-            one estimate we can use, so we can’t show how much it might vary.
+            When a plan has its own estimate for a model, we use it for that model. Other models
+            on the plan use the plan’s newest estimate.
+          </li>
+          <li>
+            Claude Max, Claude Ultra, ChatGPT Pro ($200), both Google AI Ultra plans, and Opus
+            5.5, Sonnet 5.5 and Neon on their $20 plans have only one estimate we can use, so we
+            can’t show how much it might vary.
           </li>
           <li>
             We have no usable estimate for ChatGPT Pro ($100), the Grok plans, Fable or Argon, so

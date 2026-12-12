@@ -1,3 +1,3 @@
 export const EXPECTED_CLOSE_CALLS: Record<string, string> = {
-  "google-ai-pro gemini-4-neon medium": "chatgpt-plus gpt-6-2-astra medium",
+  "claude-pro claude-sonnet-5-5 low": "chatgpt-plus gpt-6-2-sol low",
 };

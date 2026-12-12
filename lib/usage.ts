@@ -21,9 +21,10 @@ const MONTH_ONLY_LENGTH = "2026-01".length;
 const AVERAGE_API_PRICES: Record<string, number> = {
   "claude-opus-5": 0.76625,
   "claude-opus-5.5": 0.419,
+  "claude-sonnet-5.5": 0.2095,
   "gemini-3.6-flash": 0.19125,
-  "gemini-3.8-flash": 0.1575,
-  "gemini-4-neon": 0.495,
+  "gemini-3.8-flash": 0.1305,
+  "gemini-4-neon": 0.381,
   "gpt-5.6-luna": 0.0304,
   "gpt-5.6-sol": 0.588,
   "gpt-6-astra": 1.47,
@@ -79,10 +80,13 @@ const toEstimate = (row: UsageRow): UsageEstimate => ({
 const sharesPlanLimit = ({ model }: UsageRow) =>
   !MODELS_WITH_OTHER_LIMITS.some((prefix) => model.startsWith(prefix));
 
-export const usageFromRows = (rows: UsageRow[], planKey: string): Usage | undefined => {
-  const planRows = rows
-    .filter((row) => row.id.startsWith(`${planKey}::`) && sharesPlanLimit(row))
-    .map((row) => ({ row, estimate: toEstimate(row) }));
+const rowsForPlan = (rows: UsageRow[], planKey: string) =>
+  rows.filter((row) => row.id.startsWith(`${planKey}::`) && sharesPlanLimit(row));
+
+export const toModelId = (datasetModel: string) => datasetModel.replaceAll(".", "-");
+
+const usageFromPlanRows = (rows: UsageRow[]): Usage | undefined => {
+  const planRows = rows.map((row) => ({ row, estimate: toEstimate(row) }));
   const [newest] = planRows
     .filter(({ row }) => TRUSTED_CONFIDENCE.includes(row.confidence))
     .sort((a, b) => lastDay(b.row).localeCompare(lastDay(a.row)));
@@ -96,4 +100,21 @@ export const usageFromRows = (rows: UsageRow[], planKey: string): Usage | undefi
   return { main, low: range[0], high: range.at(-1)! };
 };
 
-export const usageFor = (planKey: string) => usageFromRows(USAGE_ROWS, planKey);
+export const usageFromRows = (rows: UsageRow[], planKey: string) =>
+  usageFromPlanRows(rowsForPlan(rows, planKey));
+
+export const modelUsageFromRows = (rows: UsageRow[], planKey: string): Record<string, Usage> => {
+  const planRows = rowsForPlan(rows, planKey);
+  const datasetModels = [...new Set(planRows.map(({ model }) => model))];
+  return Object.fromEntries(
+    datasetModels.flatMap((datasetModel) => {
+      const usage = usageFromPlanRows(planRows.filter(({ model }) => model === datasetModel));
+      return usage ? [[toModelId(datasetModel), usage]] : [];
+    }),
+  );
+};
+
+export const planUsageFor = (planKey: string) => ({
+  usage: usageFromRows(USAGE_ROWS, planKey),
+  modelUsage: modelUsageFromRows(USAGE_ROWS, planKey),
+});
