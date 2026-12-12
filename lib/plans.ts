@@ -1,5 +1,5 @@
 import type { Lab } from "./models.ts";
-import { usageFor, type Usage } from "./usage.ts";
+import { planUsageFor, type Usage } from "./usage.ts";
 
 type Source = { label: string; url: string };
 
@@ -13,6 +13,7 @@ export type Plan = {
   weeklyLimit: string;
   sources: Source[];
   usage?: Usage;
+  modelUsage?: Record<string, Usage>;
   excludedModels?: string[];
 };
 
@@ -44,7 +45,7 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [CLAUDE],
-    usage: usageFor("claude_pro"),
+    ...planUsageFor("claude_pro"),
     excludedModels: ["claude-fable-5-2"],
   },
   {
@@ -56,7 +57,7 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes, Fable can use up to half",
     sources: [CLAUDE],
-    usage: usageFor("claude_max_5x"),
+    ...planUsageFor("claude_max_5x"),
   },
   {
     id: "claude-ultra",
@@ -67,7 +68,7 @@ export const PLANS: Plan[] = [
     shortWindow: "None if verified",
     weeklyLimit: "Yes, Fable can use up to half",
     sources: [CLAUDE],
-    usage: usageFor("claude_max_20x"),
+    ...planUsageFor("claude_max_20x"),
   },
   {
     id: "chatgpt-plus",
@@ -78,7 +79,7 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "May apply",
     sources: [CODEX],
-    usage: usageFor("chatgpt_plus"),
+    ...planUsageFor("chatgpt_plus"),
   },
   {
     id: "chatgpt-pro-100",
@@ -89,7 +90,7 @@ export const PLANS: Plan[] = [
     shortWindow: "None for now",
     weeklyLimit: "Yes, size not published",
     sources: [CODEX, CHATGPT_PRO],
-    usage: usageFor("chatgpt_pro_10x"),
+    ...planUsageFor("chatgpt_pro_10x"),
   },
   {
     id: "chatgpt-pro-200",
@@ -100,7 +101,7 @@ export const PLANS: Plan[] = [
     shortWindow: "None for now",
     weeklyLimit: "Yes, size not published",
     sources: [CODEX, CHATGPT_PRO],
-    usage: usageFor("chatgpt_pro_20x"),
+    ...planUsageFor("chatgpt_pro_20x"),
   },
   {
     id: "google-ai-pro",
@@ -111,7 +112,7 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usageFor("google_ai_pro_us"),
+    ...planUsageFor("google_ai_pro_us"),
   },
   {
     id: "google-ai-ultra-100",
@@ -122,7 +123,7 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usageFor("google_ai_ultra_5x_us"),
+    ...planUsageFor("google_ai_ultra_5x_us"),
   },
   {
     id: "google-ai-ultra-200",
@@ -133,7 +134,7 @@ export const PLANS: Plan[] = [
     shortWindow: "Every 5 hours",
     weeklyLimit: "Yes",
     sources: [GOOGLE_ALLOWANCES, GOOGLE_WINDOWS],
-    usage: usageFor("google_ai_ultra_20x_us"),
+    ...planUsageFor("google_ai_ultra_20x_us"),
   },
   {
     id: "grok-super",

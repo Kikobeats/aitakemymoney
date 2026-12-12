@@ -9,7 +9,7 @@ export type UsageRow = {
 
 export const POINTS_URL = "https://real-api-pricing.vercel.app/data/points.json";
 
-export const GENERATED_AT = "2026-11-25";
+export const GENERATED_AT = "2026-12-08";
 
 export const USAGE_ROWS: UsageRow[] = [
   {
@@ -80,7 +80,7 @@ export const USAGE_ROWS: UsageRow[] = [
     "id": "google_ai_pro_us::gemini-3.8-flash",
     "model": "gemini-3.8-flash",
     "model_display": "Gemini 3.8 Flash",
-    "monthly_yi": 31.34,
+    "monthly_yi": 37.83,
     "confidence": "high",
     "data_date": "2026-09-12~2026-09-27"
   },
@@ -96,7 +96,7 @@ export const USAGE_ROWS: UsageRow[] = [
     "id": "google_ai_pro_us::gemini-4-argon",
     "model": "gemini-4-argon",
     "model_display": "Gemini 4 Argon",
-    "monthly_yi": 0.85,
+    "monthly_yi": 1.11,
     "confidence": "low",
     "data_date": "2026-10-16"
   },
@@ -104,23 +104,23 @@ export const USAGE_ROWS: UsageRow[] = [
     "id": "google_ai_pro_us::gemini-4-neon",
     "model": "gemini-4-neon",
     "model_display": "Gemini 4 Neon",
-    "monthly_yi": 6.91,
+    "monthly_yi": 9.23,
     "confidence": "medium",
-    "data_date": "2026-11-20"
+    "data_date": "2026-11-20~2026-12-03"
   },
   {
     "id": "google_ai_ultra_5x_us::gemini-4-neon",
     "model": "gemini-4-neon",
     "model_display": "Gemini 4 Neon",
-    "monthly_yi": 43.06,
-    "confidence": "medium",
-    "data_date": "2026-11-23~2026-11-25"
+    "monthly_yi": 56.29,
+    "confidence": "high",
+    "data_date": "2026-11-23~2026-12-05"
   },
   {
     "id": "google_ai_ultra_20x_us::gemini-4-neon",
     "model": "gemini-4-neon",
     "model_display": "Gemini 4 Neon",
-    "monthly_yi": 141.55,
+    "monthly_yi": 183.91,
     "confidence": "medium",
     "data_date": "2026-11-23~2026-11-25"
   },
@@ -173,11 +173,11 @@ export const USAGE_ROWS: UsageRow[] = [
     "data_date": "2026-09-22~2026-11-07"
   },
   {
-    "id": "claude_pro::claude-fable-5.2",
-    "model": "claude-fable-5.2",
-    "model_display": "Claude Fable 5.2",
-    "monthly_yi": 7.82,
+    "id": "claude_pro::claude-sonnet-5.5",
+    "model": "claude-sonnet-5.5",
+    "model_display": "Claude Sonnet 5.5",
+    "monthly_yi": 38.26,
     "confidence": "medium",
-    "data_date": "2026-11-09"
+    "data_date": "2026-12-06~2026-12-08"
   }
 ];

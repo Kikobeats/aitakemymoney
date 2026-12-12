@@ -25,7 +25,7 @@ import {
 } from "../lib/models.ts";
 import { MODELS_WITH_UNKNOWN_USAGE, PLANS, type Plan } from "../lib/plans.ts";
 import { USAGE_ROWS, type UsageRow } from "../lib/real-api-pricing.ts";
-import { monthlyApiValue, usageFromRows } from "../lib/usage.ts";
+import { modelUsageFromRows, monthlyApiValue, usageFromRows } from "../lib/usage.ts";
 import {
   allSetups,
   closestRun,
@@ -36,6 +36,8 @@ import {
   planMTok,
   plansNotCompared,
   recommend,
+  usageGroups,
+  usageOf,
   type Setup,
 } from "../lib/value.ts";
 import { EXPECTED_CLOSE_CALLS } from "./expected-close-calls.ts";
@@ -239,13 +241,13 @@ const createRow = (row: Partial<UsageRow> = {}): UsageRow => ({
 
 test("plan estimates come straight from points.json", () => {
   const expected = {
-    "claude-pro": ["claude_pro::claude-opus-5.5", 1276, 1276, 1984],
+    "claude-pro": ["claude_pro::claude-sonnet-5.5", 802, 802, 1984],
     "claude-max": ["claude_max_5x::claude-opus-5.5", 7682, 7682, 7682],
     "claude-ultra": ["claude_max_20x::claude-opus-5.5", 13214, 13214, 13214],
     "chatgpt-plus": ["chatgpt_plus::gpt-6.1-sol", 135, 299, 323],
     "chatgpt-pro-200": ["chatgpt_pro_20x::gpt-6-astra", 5604, 5604, 5604],
-    "google-ai-pro": ["google_ai_pro_us::gemini-4-neon", 342, 342, 494],
-    "google-ai-ultra-100": ["google_ai_ultra_5x_us::gemini-4-neon", 2131, 2131, 2131],
+    "google-ai-pro": ["google_ai_pro_us::gemini-4-neon", 352, 352, 494],
+    "google-ai-ultra-100": ["google_ai_ultra_5x_us::gemini-4-neon", 2145, 2145, 2145],
     "google-ai-ultra-200": ["google_ai_ultra_20x_us::gemini-4-neon", 7007, 7007, 7007],
   };
   const actual = Object.fromEntries(
@@ -260,6 +262,64 @@ test("plan estimates come straight from points.json", () => {
     }),
   );
   assert.deepEqual(actual, expected);
+});
+
+test("a model with its own sample uses only its own rows, others use the plan estimate", () => {
+  const values = (plan: Plan, model: Model) => {
+    const { low, main, high } = usageOf(plan, model)!;
+    return [low, main, high].map((estimate) => Math.round(monthlyApiValue(estimate)));
+  };
+  const find = <T extends { id: string }>(items: T[], id: string) =>
+    items.find((item) => item.id === id)!;
+  const claudePro = find(PLANS, "claude-pro");
+  assert.deepEqual(values(claudePro, find(MODELS, "claude-opus-5-5")), [1276, 1276, 1276]);
+  assert.deepEqual(values(claudePro, find(MODELS, "claude-sonnet-5-5")), [802, 802, 802]);
+  assert.deepEqual(values(claudePro, find(MODELS, "claude-haiku-5-5")), [802, 802, 1984]);
+  const googlePro = find(PLANS, "google-ai-pro");
+  assert.deepEqual(values(googlePro, find(MODELS, "gemini-4-neon")), [352, 352, 352]);
+  assert.deepEqual(values(googlePro, find(MODELS, "gemini-4-hydrogen")), [352, 352, 494]);
+  assert.equal(usageOf(find(PLANS, "claude-ultra"), find(MODELS, "claude-fable-5-2")), undefined);
+});
+
+test("the usage table groups models that share an estimate, and these have only one", () => {
+  const groups = PLANS.flatMap((plan) =>
+    usageGroups(MODELS, plan).map(({ models, usage }) => ({
+      label: `${plan.id}: ${models.map(({ id }) => id).join(", ")}`,
+      isSingle: usage.low === usage.main && usage.high === usage.main,
+    })),
+  );
+  assert.deepEqual(
+    groups.filter(({ isSingle }) => isSingle).map(({ label }) => label),
+    [
+      "claude-pro: claude-opus-5-5",
+      "claude-pro: claude-sonnet-5-5",
+      "claude-max: claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5",
+      "claude-ultra: claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5",
+      "chatgpt-pro-200: gpt-6-2-astra, gpt-6-2-sol, gpt-6-1-terra",
+      "google-ai-pro: gemini-4-neon",
+      "google-ai-ultra-100: gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen",
+      "google-ai-ultra-200: gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen",
+    ],
+    "update the list of single estimates in components/data-sources.tsx and README.md",
+  );
+  assert.deepEqual(
+    groups.filter(({ isSingle }) => !isSingle).map(({ label }) => label),
+    [
+      "claude-pro: claude-haiku-5-5",
+      "chatgpt-plus: gpt-6-2-astra, gpt-6-2-sol, gpt-6-1-terra",
+      "google-ai-pro: gemini-4-carbon, gemini-4-hydrogen",
+    ],
+  );
+});
+
+test("every model with its own usage is a model the plan offers", () => {
+  for (const plan of PLANS) {
+    const offered = modelsInPlan(MODELS, plan).map(({ id }) => id);
+    const catalogIds = new Set(MODELS.map(({ id }) => id));
+    for (const modelId of Object.keys(plan.modelUsage ?? {})) {
+      if (catalogIds.has(modelId)) assert.ok(offered.includes(modelId), `${plan.id} ${modelId}`);
+    }
+  }
 });
 
 test("every saved row has a positive amount and dates we can read", () => {
@@ -306,6 +366,34 @@ test("Fable and Argon don't affect estimates", () => {
   assert.equal(usage.main.monthlyMTok, 1000);
 });
 
+test("model estimates only use rows for that model, keyed by catalog ID", () => {
+  const opus = createRow({ monthly_yi: 10, data_date: "2026-10-01" });
+  const opusLater = createRow({ monthly_yi: 12, confidence: "medium", data_date: "2026-11-01" });
+  const sonnet = createRow({ model: "claude-sonnet-5.5", monthly_yi: 30, data_date: "2026-12-01" });
+  const onlyLow = createRow({ model: "gemini-4-neon", monthly_yi: 99, confidence: "low" });
+  const fable = createRow({ model: "claude-fable-5.2", monthly_yi: 1, data_date: "2026-12-02" });
+  const byModel = modelUsageFromRows([opus, opusLater, sonnet, onlyLow, fable], "plan");
+  assert.deepEqual(Object.keys(byModel), ["claude-opus-5-5", "claude-sonnet-5-5"]);
+  const { low, main, high } = byModel["claude-opus-5-5"];
+  assert.deepEqual([low, main, high].map(({ monthlyMTok }) => monthlyMTok), [1000, 1200, 1200]);
+  assert.equal(byModel["claude-sonnet-5-5"].low.monthlyMTok, 3000);
+  assert.equal(usageFromRows([opus, opusLater, sonnet], "plan")!.main.monthlyMTok, 3000);
+});
+
+test("a model's own usage replaces the plan estimate in every comparison", () => {
+  const plan = createPlan("other-plan", "OpenAI", 100, { main: 100 });
+  const estimate = { monthlyMTok: 300, pricePerMTok: 1, source: SOURCE };
+  const withOwnUsage: Plan = {
+    ...plan,
+    modelUsage: { [other.id]: { main: estimate, low: estimate, high: estimate } },
+  };
+  assert.equal(recommendWith(plan).kind, "stay");
+  const result = recommendWith(withOwnUsage);
+  assert.ok(result.kind === "switch" && result.usageRatio === 3);
+  assert.equal(planMTok(withOwnUsage, other), 300);
+  assert.equal(planMTok(withOwnUsage, mine), 100);
+});
+
 test("a row without a price stops the build instead of being ignored", () => {
   const unpriced = createRow({ model: "new-model", data_date: "2026-12-01" });
   assert.throws(() => usageFromRows([createRow(), unpriced], "plan"), /new-model/);
@@ -334,7 +422,9 @@ test("MTok matches the dataset for measured models and converts by price for oth
     );
   assert.equal(mtokFor("claude-ultra", "claude-opus-5-5"), 31538);
   assert.equal(mtokFor("claude-ultra", "claude-haiku-5-5"), 615913);
-  assert.equal(mtokFor("google-ai-ultra-200", "gemini-4-neon"), 14155);
+  assert.equal(mtokFor("claude-pro", "claude-opus-5-5"), 3046);
+  assert.equal(mtokFor("claude-pro", "claude-sonnet-5-5"), 3826);
+  assert.equal(mtokFor("google-ai-ultra-200", "gemini-4-neon"), 18391);
   assert.equal(mtokFor("chatgpt-pro-200", "gpt-6-2-sol"), 28445);
   assert.equal(formatMTok(28445), "~28,400\u00a0MTok/mo");
 });

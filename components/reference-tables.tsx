@@ -17,6 +17,7 @@ import {
 import { MODELS } from "@/lib/models";
 import { PLANS, type Plan } from "@/lib/plans";
 import { monthlyApiValue } from "@/lib/usage";
+import { usageGroups } from "@/lib/value";
 
 const ESTIMATES = [
   ["main", "Main"],
@@ -161,6 +162,7 @@ export function UsageTable() {
       <TableHeader>
         <TableRow>
           <TableHead>Plan</TableHead>
+          <TableHead>Models</TableHead>
           <TableHead>Estimate</TableHead>
           <TableHead className="text-right">MTok/mo</TableHead>
           <TableHead className="text-right">Average API price per MTok</TableHead>
@@ -170,33 +172,38 @@ export function UsageTable() {
       </TableHeader>
       <TableBody className="tabular-nums">
         {PLANS.flatMap((plan) => {
-          const { usage } = plan;
-          if (!usage) return [];
-          return ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
-            ([key, label]) => {
-              const estimate = usage[key];
-              return (
-                <TableRow key={`${plan.id}-${key}`}>
-                  <TableCell>
-                    <span className="flex items-center gap-2">
-                      <LabMark lab={plan.lab} />
-                      {planLabel(plan)}
-                    </span>
-                  </TableCell>
-                  <TableCell>{label}</TableCell>
-                  <TableCell className="text-right">{formatCount(estimate.monthlyMTok)}</TableCell>
-                  <TableCell className="text-right">${estimate.pricePerMTok}</TableCell>
-                  <TableCell className="text-right">
-                    ${formatCount(monthlyApiValue(estimate))}
-                  </TableCell>
-                  <TableCell>
-                    <a href={estimate.source.url} className="underline underline-offset-4">
-                      {estimate.source.label}
-                    </a>
-                  </TableCell>
-                </TableRow>
-              );
-            },
+          const groups = usageGroups(MODELS, plan);
+          return groups.flatMap(({ models, usage }) =>
+            ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
+              ([key, label]) => {
+                const estimate = usage[key];
+                const groupId = models.map(({ id }) => id).join("+");
+                return (
+                  <TableRow key={`${plan.id}-${groupId}-${key}`}>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <LabMark lab={plan.lab} />
+                        {planLabel(plan)}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {groups.length === 1 ? "All models" : models.map(({ name }) => name).join(", ")}
+                    </TableCell>
+                    <TableCell>{label}</TableCell>
+                    <TableCell className="text-right">{formatCount(estimate.monthlyMTok)}</TableCell>
+                    <TableCell className="text-right">${estimate.pricePerMTok}</TableCell>
+                    <TableCell className="text-right">
+                      ${formatCount(monthlyApiValue(estimate))}
+                    </TableCell>
+                    <TableCell>
+                      <a href={estimate.source.url} className="underline underline-offset-4">
+                        {estimate.source.label}
+                      </a>
+                    </TableCell>
+                  </TableRow>
+                );
+              },
+            ),
           );
         })}
       </TableBody>

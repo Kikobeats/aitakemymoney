@@ -26,7 +26,7 @@ import {
   strongAccuracy,
   type BudgetPick,
 } from "@/lib/top";
-import { monthlyTasks, planMTok, type Setup } from "@/lib/value";
+import { monthlyTasks, planMTok, usageOf, type Setup } from "@/lib/value";
 
 export const metadata = createMetadata({
   title: `Top AI plans and models for coding | ${SITE_NAME}`,
@@ -103,8 +103,8 @@ function BudgetResult({
         )}
         <p className="text-muted-foreground">
           Usage source:{" "}
-          <SourceLink href={pick.plan.usage!.main.source.url}>
-            {pick.plan.usage!.main.source.label}
+          <SourceLink href={usageOf(pick.plan, pick.model)!.main.source.url}>
+            {usageOf(pick.plan, pick.model)!.main.source.label}
           </SourceLink>
         </p>
       </div>

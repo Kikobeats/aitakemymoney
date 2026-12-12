@@ -1,7 +1,7 @@
 import { formatAccuracy, isClearlyFaster } from "./format.ts";
 import { EFFORTS, modelLevel, type Effort, type Model, type Run } from "./models.ts";
 import { MODELS_WITH_UNKNOWN_USAGE, type Plan } from "./plans.ts";
-import { monthlyApiValue, type Usage } from "./usage.ts";
+import { monthlyApiValue, type Usage, type UsageEstimate } from "./usage.ts";
 
 export type Setup = { plan: Plan; model: Model; run: Run };
 
@@ -29,18 +29,41 @@ export const closestRun = (model: Model, effort: Effort): Run => {
 
 export const isSameSetup = (a: Setup, b: Setup) => a.plan === b.plan && a.run === b.run;
 
+export const usageOf = (plan: Plan, model: Model): Usage | undefined =>
+  MODELS_WITH_UNKNOWN_USAGE.has(model.id) ? undefined : (plan.modelUsage?.[model.id] ?? plan.usage);
+
+const estimateKey = ({ monthlyMTok, pricePerMTok, source }: UsageEstimate) =>
+  `${source.label}:${monthlyMTok}:${pricePerMTok}`;
+
+const usageKey = ({ low, main, high }: Usage) => [low, main, high].map(estimateKey).join("|");
+
+export type UsageGroup = { models: Model[]; usage: Usage };
+
+export const usageGroups = (models: Model[], plan: Plan): UsageGroup[] => {
+  const groups = new Map<string, UsageGroup>();
+  for (const model of modelsInPlan(models, plan)) {
+    const usage = usageOf(plan, model);
+    if (!usage) continue;
+    const key = usageKey(usage);
+    const group = groups.get(key) ?? { models: [], usage };
+    group.models.push(model);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+};
+
 export const monthlyTasks = (
   { plan, model, run }: Setup,
   estimate: keyof Usage = "main",
 ) => {
-  if (!plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
-  return monthlyApiValue(plan.usage[estimate]) / run.costPerTask;
+  const usage = usageOf(plan, model);
+  return usage && monthlyApiValue(usage[estimate]) / run.costPerTask;
 };
 
-export const planMTok = ({ usage }: Plan, model: Model) =>
-  usage && !MODELS_WITH_UNKNOWN_USAGE.has(model.id)
-    ? monthlyApiValue(usage.main) / model.pricePerMTok
-    : undefined;
+export const planMTok = (plan: Plan, model: Model) => {
+  const usage = usageOf(plan, model);
+  return usage && monthlyApiValue(usage.main) / model.pricePerMTok;
+};
 
 export const givesLessUsage = (plan: Plan, than: Plan) =>
   plan.lab === than.lab && plan.price < than.price;
@@ -52,16 +75,15 @@ type MinimumUsage = { plan: Plan; tasks: number };
 const findMinimumUsage = (
   { plans }: Catalog,
   { plan, model, run }: Setup,
-): MinimumUsage | undefined => {
-  if (MODELS_WITH_UNKNOWN_USAGE.has(model.id)) return undefined;
-  return plans
-    .flatMap((smaller) =>
-      smaller.usage && givesLessUsage(smaller, plan)
-        ? [{ plan: smaller, tasks: monthlyApiValue(smaller.usage.main) / run.costPerTask }]
-        : [],
-    )
+): MinimumUsage | undefined =>
+  plans
+    .flatMap((smaller) => {
+      const usage = usageOf(smaller, model);
+      return usage && givesLessUsage(smaller, plan)
+        ? [{ plan: smaller, tasks: monthlyApiValue(usage.main) / run.costPerTask }]
+        : [];
+    })
     .sort((a, b) => b.tasks - a.tasks)[0];
-};
 
 type ModelRun = Pick<Setup, "model" | "run">;
 
@@ -197,7 +219,10 @@ const findBestPlan = ({ plans, models }: Catalog, model: Model, { plan: currentP
   const includesModel = (plan: Plan) => modelsInPlan(models, plan).includes(model);
   if (includesModel(currentPlan)) return currentPlan;
 
-  const apiValue = ({ usage }: Plan) => (usage ? monthlyApiValue(usage.main) : 0);
+  const apiValue = (plan: Plan) => {
+    const usage = usageOf(plan, model);
+    return usage ? monthlyApiValue(usage.main) : 0;
+  };
   return plans
     .filter((plan) => plan.price <= currentPlan.price && includesModel(plan))
     .sort((a, b) => apiValue(b) - apiValue(a) || b.price - a.price)[0];

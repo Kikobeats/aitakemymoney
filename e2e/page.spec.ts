@@ -20,6 +20,13 @@ const EXAMPLES = [
     model: "Gemini 4 Neon",
     effort: "medium",
     answer: "Hold Google AI Pro ($20).",
+    text: "Trade-off:",
+  },
+  {
+    plan: "Claude Pro ($20)",
+    model: "Claude Sonnet 5.5",
+    effort: "low",
+    answer: "Keep Claude Pro ($20).",
     text: "Close call:",
   },
   {
