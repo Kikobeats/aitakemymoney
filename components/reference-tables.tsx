@@ -17,7 +17,7 @@ import {
 import { MODELS } from "@/lib/models";
 import { PLANS, type Plan } from "@/lib/plans";
 import { monthlyApiValue } from "@/lib/usage";
-import { usageGroups } from "@/lib/value";
+import { modelsInPlan, usageGroups, type UsageGroup } from "@/lib/value";
 
 const ESTIMATES = [
   ["main", "Main"],
@@ -156,6 +156,14 @@ export function RunsTable() {
   );
 }
 
+const describeModels = (plan: Plan, groups: UsageGroup[], { models }: UsageGroup) => {
+  if (groups.length > 1) return models.map(({ name }) => name).join(", ");
+  const missing = modelsInPlan(MODELS, plan).filter((model) => !models.includes(model));
+  return missing.length === 0
+    ? "All models"
+    : `All except ${missing.map(({ name }) => name).join(", ")}`;
+};
+
 export function UsageTable() {
   return (
     <Table label="Plan usage estimates">
@@ -173,8 +181,9 @@ export function UsageTable() {
       <TableBody className="tabular-nums">
         {PLANS.flatMap((plan) => {
           const groups = usageGroups(MODELS, plan);
-          return groups.flatMap(({ models, usage }) =>
-            ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
+          return groups.flatMap((group) => {
+            const { models, usage } = group;
+            return ESTIMATES.filter(([key]) => key === "main" || usage[key] !== usage.main).map(
               ([key, label]) => {
                 const estimate = usage[key];
                 const groupId = models.map(({ id }) => id).join("+");
@@ -186,9 +195,7 @@ export function UsageTable() {
                         {planLabel(plan)}
                       </span>
                     </TableCell>
-                    <TableCell>
-                      {groups.length === 1 ? "All models" : models.map(({ name }) => name).join(", ")}
-                    </TableCell>
+                    <TableCell>{describeModels(plan, groups, group)}</TableCell>
                     <TableCell>{label}</TableCell>
                     <TableCell className="text-right">{formatCount(estimate.monthlyMTok)}</TableCell>
                     <TableCell className="text-right">${estimate.pricePerMTok}</TableCell>
@@ -203,8 +210,8 @@ export function UsageTable() {
                   </TableRow>
                 );
               },
-            ),
-          );
+            );
+          });
         })}
       </TableBody>
     </Table>

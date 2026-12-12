@@ -723,6 +723,43 @@ test("options are ruled out at exactly 10% above the minimum, but not above that
   assert.equal(pickWhenOtherPlanGives(110.01), "known");
 });
 
+test("the minimum from a smaller plan uses that plan's estimate for your model", () => {
+  const plan = createPlan("unknown", "OpenAI", 100);
+  const known = createPlan("known", "Anthropic", 100, { main: 150 });
+  const pickWith = (smaller: Plan) =>
+    recommend(
+      { plans: [plan, smaller, known], models: [mine, other] },
+      { plan, model: other, run: other.runs[0] },
+    ).pick?.plan.id;
+  const smaller = createPlan("smaller", "OpenAI", 20, { main: 100 });
+  const ownEstimate = { monthlyMTok: 200, pricePerMTok: 1, source: SOURCE };
+  const withOwnUsage: Plan = {
+    ...smaller,
+    modelUsage: { [other.id]: { main: ownEstimate, low: ownEstimate, high: ownEstimate } },
+  };
+  assert.equal(pickWith(smaller), "known");
+  assert.equal(pickWith(withOwnUsage), undefined);
+});
+
+test("a model outside your matches is shown on the plan that gives it the most", () => {
+  const weaker = createModel("weaker", "OpenAI", { score: 10 });
+  const cheaper = createPlan("cheaper", "OpenAI", 50, { main: 300 });
+  const pricier = createPlan("pricier", "OpenAI", 100, { main: 100 });
+  const ownEstimate = { monthlyMTok: 500, pricePerMTok: 1, source: SOURCE };
+  const shownPlanFor = (plan: Plan) => {
+    const catalog = { plans: [myPlan, cheaper, plan], models: [mine, weaker] };
+    return comparedSetups(catalog, current, current).find(({ model }) => model === weaker)?.plan.id;
+  };
+  assert.equal(shownPlanFor(pricier), "cheaper");
+  assert.equal(
+    shownPlanFor({
+      ...pricier,
+      modelUsage: { [weaker.id]: { main: ownEstimate, low: ownEstimate, high: ownEstimate } },
+    }),
+    "pricier",
+  );
+});
+
 test("an unknown plan's limit uses the main estimate, not the high one", () => {
   const unknown = createPlan("unknown", "OpenAI", 100);
   const bigger = createPlan("bigger", "OpenAI", 200, { main: 109, high: 500 });
