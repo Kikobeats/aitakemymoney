@@ -68,7 +68,7 @@ export function PlanComparison({
           <li key={`${row.plan.id}-${runLabel(row)}`} data-slot="compared-model" className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4">
             <p>
               <span className="mb-1 flex items-center gap-2.5">
-                <LabMark lab={row.plan.lab} className="size-5" />
+                <LabMark lab={row.model.lab} className="size-5" />
                 <span>
                   <span className="text-subheading">{runLabel(row)}</span>
                   {badge && <span className="text-caption"> ({badge})</span>}

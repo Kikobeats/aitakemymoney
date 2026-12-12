@@ -119,7 +119,7 @@ function Award({ title, result, setup }: AwardProps) {
     <li data-slot="award" className="rounded-xl border bg-card p-4">
       <p className="text-caption text-muted-foreground">{title}</p>
       <h3 className="mt-1 flex items-center gap-2.5 text-subheading">
-        <LabMark lab={setup.plan.lab} className="size-5" />
+        <LabMark lab={setup.model.lab} className="size-5" />
         {runLabel(setup)}
       </h3>
       <p className="mt-1">{result}</p>
