@@ -11,6 +11,7 @@ import {
   allSetups,
   comparedSetups,
   findShortfalls,
+  hasUsageEstimate,
   monthlyTasks,
   plansNotCompared,
   recommend,
@@ -58,6 +59,25 @@ test("setups with unknown usage say to keep them only if no known option is as g
         setup.run.minutesPerTask <= current.run.minutesPerTask,
     );
     assert.deepEqual(alternatives, []);
+  }
+});
+
+test("an unknown result names the plan when its limit is unknown, and the model otherwise", () => {
+  const unknown = RESULTS.filter(
+    ({ recommendation, answer }) =>
+      recommendation.kind === "unknown" && answer.headline.startsWith("Usage "),
+  );
+  const headlines = new Set(unknown.map(({ answer }) => answer.headline));
+  assert.ok(headlines.has("Usage limit unknown for Grok Ultra ($200)."));
+  assert.ok(headlines.has("Usage unknown for Claude Fable 5.2."));
+  for (const { current, answer } of unknown) {
+    assert.equal(
+      answer.headline,
+      hasUsageEstimate(current.plan)
+        ? `Usage unknown for ${current.model.name}.`
+        : `Usage limit unknown for ${planLabel(current.plan)}.`,
+    );
+    assert.ok(!current.plan.id.startsWith("opencode-go"), "OpenCode Go has an estimate per model");
   }
 });
 

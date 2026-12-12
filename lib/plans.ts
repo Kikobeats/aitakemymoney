@@ -1,5 +1,5 @@
-import type { Lab } from "./models.ts";
-import { planUsageFor, type Usage } from "./usage.ts";
+import { MODELS, type Lab } from "./models.ts";
+import { planUsageFor, usageFromDollarLimit, type Usage } from "./usage.ts";
 
 type Source = { label: string; url: string };
 
@@ -14,6 +14,7 @@ export type Plan = {
   sources: Source[];
   usage?: Usage;
   modelUsage?: Record<string, Usage>;
+  models?: string[];
   excludedModels?: string[];
 };
 
@@ -35,6 +36,35 @@ const LIMITDEX = {
   label: "LimitDex (third party)",
   url: "https://limitdex.com/ai-coding-plans-100-vs-200-dollars",
 };
+export const OPENCODE_GO_CHECKED = "2026-12-12";
+const OPENCODE_GO = { label: "Go limits", url: "https://opencode.ai/console/go" };
+const OPENCODE_GO_WINDOWS = { label: "Go docs", url: "https://opencode.ai/docs/go/" };
+
+const GO_DOLLAR_LIMITS = [
+  { model: "claude-haiku-5-5", go: 15, plus: 60 },
+  { model: "grok-4-7", go: 15, plus: 60 },
+  { model: "kimi-k3-1-pro", go: 60, plus: 120 },
+  { model: "qwen4-max", go: 15, plus: 60 },
+  { model: "deepseek-v4-1-flash-1017", go: 100, plus: 200 },
+  { model: "glm-5-3", go: 200, plus: 400 },
+] as const;
+
+const pricePerMTokOf = (modelId: string) => {
+  const model = MODELS.find(({ id }) => id === modelId);
+  if (!model) throw new Error(`OpenCode Go lists ${modelId}, which is not in MODELS`);
+  return model.pricePerMTok;
+};
+
+const goPlan = (tier: "go" | "plus") => ({
+  models: GO_DOLLAR_LIMITS.map(({ model }) => model),
+  modelUsage: Object.fromEntries(
+    GO_DOLLAR_LIMITS.map((limits) => [
+      limits.model,
+      usageFromDollarLimit(limits[tier], pricePerMTokOf(limits.model), OPENCODE_GO),
+    ]),
+  ),
+});
+
 export const PLANS: Plan[] = [
   {
     id: "claude-pro",
@@ -155,6 +185,28 @@ export const PLANS: Plan[] = [
     shortWindow: "Not verified",
     weeklyLimit: "Not verified",
     sources: [LIMITDEX],
+  },
+  {
+    id: "opencode-go",
+    lab: "OpenCode",
+    name: "OpenCode Go",
+    price: 10,
+    allowance: "Open models plus a few closed ones, one shared allowance",
+    shortWindow: "Every 5 hours, 20% of the monthly allowance",
+    weeklyLimit: "Yes, 50% of the monthly allowance",
+    sources: [OPENCODE_GO, OPENCODE_GO_WINDOWS],
+    ...goPlan("go"),
+  },
+  {
+    id: "opencode-go-plus",
+    lab: "OpenCode",
+    name: "OpenCode Go Plus",
+    price: 40,
+    allowance: "Same models as Go, with a larger allowance",
+    shortWindow: "Every 5 hours, 20% of the monthly allowance",
+    weeklyLimit: "Yes, 50% of the monthly allowance",
+    sources: [OPENCODE_GO, OPENCODE_GO_WINDOWS],
+    ...goPlan("plus"),
   },
 ];
 

@@ -8,7 +8,9 @@ const LAB_BY_NAME = new Map<string, Lab>(
 
 const escapeForRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const NAMES = new RegExp(`(${[...LAB_BY_NAME.keys()].map(escapeForRegExp).join("|")})`);
+const LONGEST_FIRST = [...LAB_BY_NAME.keys()].sort((a, b) => b.length - a.length);
+
+const NAMES = new RegExp(`(${LONGEST_FIRST.map(escapeForRegExp).join("|")})`);
 
 export function BrandText({ children }: { children: string }) {
   return children.split(NAMES).map((part, index) => {

@@ -10,6 +10,7 @@ import { Disclosure } from "@/components/disclosure";
 import { PageShell } from "@/components/page-shell";
 import { Plans, RunsTable, UsageTable } from "@/components/reference-tables";
 import { SNAPSHOT } from "@/lib/models";
+import { OPENCODE_GO_CHECKED } from "@/lib/plans";
 import { MIN_TRADE_OFF_QUALITY_PERCENT, MIN_USAGE_GAIN_PERCENT } from "@/lib/value";
 
 function HowWeChoose() {
@@ -72,7 +73,7 @@ export function HomePage({ children }: HomePageProps) {
         <p className="mb-6 max-w-lg text-muted-foreground">
           Where published, allowances are multiples of that company’s own cheaper plan. Those
           base plans aren’t comparable, so compare limits within a company only. Plans checked
-          on {SNAPSHOT.date}.
+          on {SNAPSHOT.date}, OpenCode Go on {OPENCODE_GO_CHECKED}.
         </p>
         <Plans />
       </Disclosure>

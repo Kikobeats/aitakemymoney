@@ -13,8 +13,18 @@ const MIN_USAGE_RATIO = 1 + MIN_USAGE_GAIN_PERCENT / 100;
 
 export const MIN_TRADE_OFF_QUALITY_PERCENT = 80;
 
-export const modelsInPlan = (models: Model[], { lab, excludedModels = [] }: Plan) =>
-  models.filter((model) => model.lab === lab && !excludedModels.includes(model.id));
+export const modelsInPlan = (
+  models: Model[],
+  { lab, models: modelIds, excludedModels = [] }: Plan,
+) =>
+  models.filter(
+    (model) =>
+      (modelIds ? modelIds.includes(model.id) : model.lab === lab) &&
+      !excludedModels.includes(model.id),
+  );
+
+export const hasUsageEstimate = ({ usage, modelUsage = {} }: Plan) =>
+  usage !== undefined || Object.keys(modelUsage).length > 0;
 
 export const allSetups = ({ plans, models }: Catalog): Setup[] =>
   plans.flatMap((plan) =>
@@ -100,7 +110,7 @@ const affordableMatches = (catalog: Catalog, current: Setup) => {
       (setup) =>
         monthlyTasks(setup) !== undefined &&
         setup.plan.price <= plan.price &&
-        (plan.usage || !givesLessUsage(setup.plan, plan)) &&
+        (hasUsageEstimate(plan) || !givesLessUsage(setup.plan, plan)) &&
         isComparable(setup, current),
     )
     .sort(byMostTasks);
@@ -116,7 +126,7 @@ const matchesOnUnknownPlan = (
   current: Setup,
 ): Setup[] => {
   const { plan } = current;
-  if (plan.usage || MODELS_WITH_UNKNOWN_USAGE.has(current.model.id)) return [];
+  if (hasUsageEstimate(plan) || MODELS_WITH_UNKNOWN_USAGE.has(current.model.id)) return [];
   return modelsInPlan(models, plan)
     .filter(({ id }) => !MODELS_WITH_UNKNOWN_USAGE.has(id))
     .flatMap((model) => model.runs.map((run) => ({ plan, model, run })))
@@ -306,7 +316,7 @@ export const unknownPlansThatCouldWin = (
   { maxPrice, tasksToBeat, qualifies }: UnknownPlanOptions,
 ) =>
   plans.filter((plan) => {
-    if (plan.usage || plan.price > maxPrice) return false;
+    if (hasUsageEstimate(plan) || plan.price > maxPrice) return false;
     const valueLimit = monthlyApiValueLimit(plans, plan);
     const biggerPlans = plans.filter(
       (bigger) => bigger.price <= maxPrice && givesLessUsage(plan, bigger),

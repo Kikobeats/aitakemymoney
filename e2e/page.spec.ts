@@ -98,7 +98,7 @@ test("the plan can be changed with only the keyboard", async ({ page }) => {
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Usage limit unknown for Grok Ultra ($200).",
+    "Switch to Claude Pro ($20).",
   );
 });
 
@@ -117,6 +117,7 @@ test("a shared link opens its setup, and changes update the link", async ({ page
   await expect(answer).toHaveText("Keep Claude Ultra ($200).");
 
   await page.getByRole("link", { name: "Top picks" }).click();
+  await expect(answer).toHaveText("The best AI plans for coding");
   await page.getByRole("link", { name: "Check my plan" }).click();
   await expect(page.getByRole("button", { name: "low", exact: true })).toHaveAttribute(
     "aria-pressed",

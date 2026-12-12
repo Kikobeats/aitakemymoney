@@ -118,3 +118,12 @@ export const planUsageFor = (planKey: string) => ({
   usage: usageFromRows(USAGE_ROWS, planKey),
   modelUsage: modelUsageFromRows(USAGE_ROWS, planKey),
 });
+
+export const usageFromDollarLimit = (
+  dollarLimit: number,
+  pricePerMTok: number,
+  source: UsageEstimate["source"],
+): Usage => {
+  const main = { monthlyMTok: dollarLimit / pricePerMTok, pricePerMTok, source };
+  return { main, low: main, high: main };
+};

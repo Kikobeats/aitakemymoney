@@ -31,7 +31,7 @@ import { monthlyTasks, planMTok, usageOf, type Setup } from "@/lib/value";
 export const metadata = createMetadata({
   title: `Top AI plans and models for coding | ${SITE_NAME}`,
   description:
-    "The AI plan and model that can do the most estimated work for $20, $100 and $200 a month, plus the most accurate and fastest models for coding.",
+    "The AI plan and model that can do the most estimated work for $20 to $200 a month, plus the most accurate and fastest models for coding.",
   path: "/top",
 });
 
@@ -119,7 +119,7 @@ function Award({ title, result, setup }: AwardProps) {
     <li data-slot="award" className="rounded-xl border bg-card p-4">
       <p className="text-caption text-muted-foreground">{title}</p>
       <h3 className="mt-1 flex items-center gap-2.5 text-subheading">
-        <LabMark lab={setup.plan.lab} className="size-5" />
+        <LabMark lab={setup.model.lab} className="size-5" />
         {runLabel(setup)}
       </h3>
       <p className="mt-1">{result}</p>
